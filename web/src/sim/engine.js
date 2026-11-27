@@ -1,0 +1,272 @@
+// The "brain" of the demo, running in the browser for now.
+// Later the backend takes this over: the web app then fetches the same state
+// (rooms, sensors, bookings, events) from the API instead of simulating it.
+
+import roomsData from '../data/rooms.json';
+import { GEOMETRY, estimateSeats } from '../data/geometry.js';
+
+export const GHOST_AFTER_MIN = 10; // booked + nobody there for this long -> probable ghost booking
+export const GRACE_MIN = 5; // after the warning, the booker has this long to reply
+const MIN = 60_000;
+
+export const USERS = {
+  lena: { id: 'lena', name: 'Lena', role: 'Student' },
+  group7: { id: 'group7', name: 'Group 7', role: 'Booker' },
+};
+
+export const ROOMS = roomsData.floors.flatMap((f) =>
+  f.rooms.map((r) => ({
+    ...r,
+    floor: f.floor,
+    name: GEOMETRY[r.id]?.name || null,
+    seats: r.bookable ? estimateSeats(r.id) : null,
+  }))
+);
+export const ROOM_BY_ID = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
+
+export function roomTitle(id) {
+  const r = ROOM_BY_ID[id];
+  if (!r) return id;
+  const code = r.label ? r.label.replace(/ \(.*\)$/, '') : null;
+  if (code && r.name) return `${code} · ${r.name}`;
+  return code || r.name || id;
+}
+
+export function roomCode(id) {
+  const r = ROOM_BY_ID[id];
+  if (!r) return id;
+  return r.label ? r.label.replace(/ \(.*\)$/, '') : r.name || id;
+}
+
+export const fmt = (t) =>
+  new Date(t).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+const people = (n) => `${n} ${n === 1 ? 'person' : 'people'}`;
+const ev = (t, roomId, text, kind = 'info') => ({ id: `${t}-${roomId}-${Math.random().toString(36).slice(2, 7)}`, t, roomId, text, kind });
+
+// ---------- Queries ----------
+
+const ACTIVE = (b) => !['released', 'cancelled', 'ended'].includes(b.status);
+
+export function currentBooking(state, roomId) {
+  return state.bookings.find((b) => b.roomId === roomId && ACTIVE(b) && b.start <= state.now && state.now < b.end) || null;
+}
+
+export function nextBooking(state, roomId) {
+  return (
+    state.bookings
+      .filter((b) => b.roomId === roomId && ACTIVE(b) && b.start > state.now)
+      .sort((a, b) => a.start - b.start)[0] || null
+  );
+}
+
+function lastReleased(state, roomId) {
+  return (
+    state.bookings
+      .filter((b) => b.roomId === roomId && b.status === 'released' && b.end > state.now)
+      .sort((a, b) => b.releasedAt - a.releasedAt)[0] || null
+  );
+}
+
+export function emptyMinutes(state, b) {
+  const s = state.sensors[b.roomId];
+  const since = Math.max(b.start, s?.lastSeen ?? 0, b.confirmedAt ?? 0);
+  return Math.max(0, Math.floor((state.now - since) / MIN));
+}
+
+export function vibe(noise) {
+  if (noise == null) return null;
+  if (noise < 42) return 'quiet';
+  if (noise < 55) return 'calm';
+  if (noise < 65) return 'lively';
+  return 'loud';
+}
+
+// kind: free | booked (waiting for people) | ghost (probable ghost booking) | occupied | open | none
+export function roomStatus(state, roomId) {
+  const r = ROOM_BY_ID[roomId];
+  const s = state.sensors[roomId];
+  if (!r) return { kind: 'none' };
+  if (r.use === 'open_area') return { kind: 'open', count: s?.count ?? 0, noise: s?.noise, vibe: vibe(s?.noise) };
+  if (!r.bookable) return { kind: 'none' };
+
+  const b = currentBooking(state, roomId);
+  const next = nextBooking(state, roomId);
+  const base = { booking: b, next, count: s?.count ?? 0, noise: s?.noise, vibe: vibe(s?.noise) };
+
+  if (s?.present) return { ...base, kind: 'occupied' };
+  if (b?.status === 'warned') {
+    const releaseAt = b.warnedAt + GRACE_MIN * MIN;
+    return { ...base, kind: 'ghost', emptyMin: emptyMinutes(state, b), releaseAt };
+  }
+  if (b) return { ...base, kind: 'booked', emptyMin: emptyMinutes(state, b) };
+  return { ...base, kind: 'free', released: lastReleased(state, roomId) };
+}
+
+// Plain-language explanation of why a room has its status.
+export function explain(state, roomId) {
+  const st = roomStatus(state, roomId);
+  const s = state.sensors[roomId];
+  const out = [];
+  const until = st.next ? `until ${fmt(st.next.start)}` : 'for the rest of the day';
+
+  switch (st.kind) {
+    case 'occupied':
+      out.push(`${people(st.count)} detected right now (camera + microphone).`);
+      if (st.booking) out.push(`Booked by ${st.booking.by} until ${fmt(st.booking.end)}. Checked in automatically when people arrived.`);
+      else out.push('Not booked: someone is using it as a walk-in.');
+      break;
+    case 'ghost':
+      out.push(`Booked by ${st.booking.by}, ${fmt(st.booking.start)}–${fmt(st.booking.end)}.`);
+      out.push(`Nobody has been here for ${st.emptyMin} min${s?.lastSeen ? ` (last presence ${fmt(s.lastSeen)})` : ''}.`);
+      out.push(`${st.booking.by} was asked "Are you still coming?" at ${fmt(st.booking.warnedAt)}.`);
+      out.push(`If there's no reply, the room is released at ${fmt(st.releaseAt)}.`);
+      break;
+    case 'booked':
+      out.push(`Booked by ${st.booking.by}, ${fmt(st.booking.start)}–${fmt(st.booking.end)}.`);
+      out.push(`Nobody here yet (${st.emptyMin} min). If it stays empty for ${GHOST_AFTER_MIN} min, ${st.booking.by} gets a reminder.`);
+      break;
+    case 'free':
+      out.push(`Nobody here and no booking ${until}.`);
+      if (st.released) out.push(`It was booked by ${st.released.by}, but released at ${fmt(st.released.releasedAt)} because nobody came.`);
+      break;
+    case 'open':
+      out.push(`Open area: ${people(st.count)} here, noise around ${st.noise} dB (${st.vibe}).`);
+      break;
+    default:
+      out.push('Not bookable: shown on the map for orientation only.');
+  }
+  return out;
+}
+
+// ---------- Rules (run on every tick) ----------
+
+function applyRules(state) {
+  const now = state.now;
+  const events = [];
+  const sensors = { ...state.sensors };
+  for (const id of Object.keys(sensors)) {
+    if (sensors[id].present) sensors[id] = { ...sensors[id], lastSeen: now };
+  }
+  const draft = { ...state, sensors };
+
+  const bookings = state.bookings.map((b) => {
+    if (!ACTIVE(b)) return b;
+    if (now >= b.end) {
+      events.push(ev(now, b.roomId, `${b.by}'s booking ended.`));
+      return { ...b, status: 'ended' };
+    }
+    if (now < b.start) return b;
+
+    const s = sensors[b.roomId];
+    if (s?.present) {
+      if (b.status !== 'checked_in') {
+        events.push(ev(now, b.roomId, `Automatic check-in: ${people(s.count)} detected. ${b.by}'s booking is confirmed.`, 'good'));
+        return { ...b, status: 'checked_in', checkedInAt: now };
+      }
+      return b;
+    }
+
+    if (b.status === 'warned') {
+      if (now - b.warnedAt >= GRACE_MIN * MIN) {
+        events.push(ev(now, b.roomId, `No reply from ${b.by} within ${GRACE_MIN} min. Room released: anyone can claim it now.`, 'good'));
+        return { ...b, status: 'released', releasedAt: now };
+      }
+      return b;
+    }
+
+    if (emptyMinutes(draft, b) >= GHOST_AFTER_MIN) {
+      const text =
+        b.status === 'checked_in'
+          ? `Everyone left ${GHOST_AFTER_MIN} min ago, but the booking runs until ${fmt(b.end)}. Asked ${b.by}: "Are you coming back?"`
+          : `Booked, but nobody here for ${GHOST_AFTER_MIN} min. Probable ghost booking. Asked ${b.by}: "Are you still coming?"`;
+      events.push(ev(now, b.roomId, text, 'warn'));
+      return { ...b, status: 'warned', warnedAt: now };
+    }
+    return b;
+  });
+
+  return { ...state, sensors, bookings, events: events.length ? [...events, ...state.events] : state.events };
+}
+
+function jitterNoise(sensors) {
+  const out = {};
+  for (const [id, s] of Object.entries(sensors)) {
+    const target = s.present || s.count > 0 ? s.baseNoise ?? 50 : 31;
+    const n = Math.round(target + (Math.random() - 0.5) * 4);
+    out[id] = { ...s, noise: n };
+  }
+  return out;
+}
+
+// ---------- Reducer ----------
+
+export function reducer(state, action) {
+  switch (action.type) {
+    case 'TICK': {
+      if (!state.running) return state;
+      const now = state.now + action.realMs * state.speed;
+      return applyRules({ ...state, now, sensors: jitterNoise(state.sensors) });
+    }
+    case 'JUMP':
+      return applyRules({ ...state, now: state.now + action.minutes * MIN });
+    case 'SET_RUNNING':
+      return { ...state, running: action.running };
+    case 'SET_SPEED':
+      return { ...state, speed: action.speed };
+    case 'SET_USER':
+      return { ...state, user: action.user };
+
+    case 'SET_PRESENCE': {
+      const s = state.sensors[action.roomId] || {};
+      const count = action.present ? action.count ?? Math.max(1, s.count || 2) : 0;
+      const sensors = {
+        ...state.sensors,
+        [action.roomId]: {
+          ...s,
+          present: action.present,
+          count,
+          baseNoise: action.present ? 48 : 31,
+          noise: action.present ? 48 : 31,
+          lastSeen: action.present ? state.now : s.lastSeen ?? state.now,
+        },
+      };
+      const text = action.present ? `Sensor: ${people(count)} entered.` : 'Sensor: everyone left. Room is empty.';
+      return applyRules({ ...state, sensors, events: [ev(state.now, action.roomId, text, 'sensor'), ...state.events] });
+    }
+
+    case 'BOOK': {
+      const by = USERS[state.user].name;
+      const start = state.now;
+      const next = nextBooking(state, action.roomId);
+      const end = Math.min(start + (action.minutes ?? 60) * MIN, next ? next.start : Infinity);
+      const booking = { id: `b-${start}`, roomId: action.roomId, by, title: 'Study session', start, end, status: 'active', confirmedAt: start };
+      return {
+        ...state,
+        bookings: [...state.bookings, booking],
+        events: [ev(state.now, action.roomId, `${by} claimed the room until ${fmt(end)}.`, 'good'), ...state.events],
+      };
+    }
+
+    case 'CONFIRM': {
+      const bookings = state.bookings.map((b) => (b.id === action.bookingId ? { ...b, status: 'active', confirmedAt: state.now, warnedAt: null } : b));
+      const b = state.bookings.find((x) => x.id === action.bookingId);
+      return { ...state, bookings, events: [ev(state.now, b.roomId, `${b.by} replied: "Yes, we're coming." Timer restarted.`), ...state.events] };
+    }
+
+    case 'RELEASE': {
+      const bookings = state.bookings.map((b) => (b.id === action.bookingId ? { ...b, status: 'released', releasedAt: state.now } : b));
+      const b = state.bookings.find((x) => x.id === action.bookingId);
+      return { ...state, bookings, events: [ev(state.now, b.roomId, `${b.by} released the room. It's free now.`, 'good'), ...state.events] };
+    }
+
+    case 'ADD_MESSAGES':
+      return { ...state, messages: [...state.messages, ...action.messages] };
+
+    case 'RESET':
+      return action.initial;
+
+    default:
+      return state;
+  }
+}
