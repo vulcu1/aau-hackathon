@@ -1,0 +1,881 @@
+{
+  "building": "Servicebau (O), Universität Klagenfurt",
+  "source": "Simplified from https://campusplan.aau.at/ (floors 0-2). Room types sorted by our team; 'assumed' means not confirmed.",
+  "floors": [
+    {
+      "floor": 0,
+      "rooms": [
+        {
+          "id": "O.0.14",
+          "label": "O.0.14",
+          "type": "open_area",
+          "use": "open_area",
+          "bookable": false,
+          "clickable": true,
+          "confidence": "high",
+          "notes": "Main open area with chairs, booths and sofas. The label appears twice, but it's one area. Best spot for lost items and quiet-spot suggestions."
+        },
+        {
+          "id": "O.0.123",
+          "label": "O.0.123",
+          "type": "open_area",
+          "use": "open_area",
+          "bookable": false,
+          "clickable": true,
+          "confidence": "high",
+          "notes": "Café with tables and chairs."
+        },
+        {
+          "id": "O.0.I-gaming",
+          "label": "O.0.I (room)",
+          "type": "open_area",
+          "use": "open_area",
+          "bookable": false,
+          "clickable": true,
+          "confidence": "high",
+          "notes": "Gaming room: PlayStation, TV, table soccer."
+        },
+        {
+          "id": "O.0.I-corridor",
+          "label": "O.0.I (strip)",
+          "type": "corridor",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Long thin corridor below the gaming room."
+        },
+        {
+          "id": "O.0.H",
+          "label": "O.0.H",
+          "type": "vestibule",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Entrance with automatic door and ventilation."
+        },
+        {
+          "id": "O.0.D",
+          "label": "O.0.D",
+          "type": "elevator",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Elevator."
+        },
+        {
+          "id": "O.0.F",
+          "label": "O.0.F",
+          "type": "staff_only",
+          "use": "hidden",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Storage room, staff only."
+        },
+        {
+          "id": "O.0.event-room",
+          "label": null,
+          "type": "event_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Event room in the north-east corner. We treat it as reservable."
+        },
+        {
+          "id": "O.0.C",
+          "label": "O.0.C",
+          "type": "stairs",
+          "use": "open_area",
+          "bookable": false,
+          "clickable": true,
+          "confidence": "high",
+          "notes": "Under the main stairs. Counts as open area."
+        },
+        {
+          "id": "O.0.abc",
+          "label": "O.0.abc",
+          "type": "corridor",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Corridor."
+        },
+        {
+          "id": "O.0.staff-nw",
+          "label": null,
+          "type": "staff_only",
+          "use": "hidden",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Staff rooms in the top-left corner."
+        },
+        {
+          "id": "O.0.stairs",
+          "label": null,
+          "type": "stairs",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Staircase, same spot as on floors 1 and 2."
+        },
+        {
+          "id": "O.0.toilets",
+          "label": null,
+          "type": "toilet",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Toilets between O.0.F and O.0.D, same spot as on floors 1 and 2."
+        },
+        {
+          "id": "O.0.cloakroom",
+          "label": null,
+          "type": "staff_only",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Cloakroom for event guests, on the east side of the event room."
+        },
+        {
+          "id": "O.0.corridor-ne",
+          "label": null,
+          "type": "corridor",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Corridor with double doors, right of O.0.abc, above the gaming room."
+        },
+        {
+          "id": "O.0.staff-mid",
+          "label": null,
+          "type": "staff_only",
+          "use": "hidden",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "medium",
+          "notes": "2 small rooms between the main open area (O.0.14) and the gaming room. Probably staff only."
+        },
+        {
+          "id": "O.0.meeting-room",
+          "label": null,
+          "type": "meeting_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "high",
+          "notes": "Meeting room below the lounge, left of the entrance. Can be reserved."
+        },
+        {
+          "id": "O.0.cafe-back",
+          "label": null,
+          "type": "open_area",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Café back area with fridges and machines, between the entrance and the café tables."
+        },
+        {
+          "id": "O.0.annex-west",
+          "label": null,
+          "type": "other",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "medium",
+          "notes": "Small annex on the west wall of the lounge. Can't be reserved."
+        }
+      ]
+    },
+    {
+      "floor": 1,
+      "rooms": [
+        {
+          "id": "O.1.01",
+          "label": "O.1.01",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.1.02",
+          "label": "O.1.02",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.1.03",
+          "label": "O.1.03",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.1.04",
+          "label": "O.1.04",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.1.05",
+          "label": "O.1.05",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.1.06",
+          "label": "O.1.06",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.1.07",
+          "label": "O.1.07",
+          "type": "office",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Private office, behind the small corridor O.1.C."
+        },
+        {
+          "id": "O.1.08",
+          "label": "O.1.08",
+          "type": "office",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Private office, behind the small corridor O.1.C."
+        },
+        {
+          "id": "O.1.09",
+          "label": "O.1.09",
+          "type": "meeting_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Big meeting room (Sitzungszimmer Servicebau). We assume it can be booked."
+        },
+        {
+          "id": "O.1.10",
+          "label": "O.1.10",
+          "type": "staff_only",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Staff only. In the central core, opposite the stairs."
+        },
+        {
+          "id": "O.1.11",
+          "label": "O.1.11",
+          "type": "office",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Private office, behind the small corridor O.1.D."
+        },
+        {
+          "id": "O.1.12",
+          "label": "O.1.12",
+          "type": "office",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Private office, behind the small corridor O.1.D."
+        },
+        {
+          "id": "O.1.13",
+          "label": "O.1.13",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.1.14",
+          "label": "O.1.14",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.1.15",
+          "label": "O.1.15",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.1.17",
+          "label": "O.1.17",
+          "type": "office",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Private office, behind the small corridor O.1.E."
+        },
+        {
+          "id": "O.1.18",
+          "label": "O.1.18",
+          "type": "office",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Private office, behind the small corridor O.1.E."
+        },
+        {
+          "id": "O.1.19",
+          "label": "O.1.19",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.1.20",
+          "label": "O.1.20",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.1.21",
+          "label": "O.1.21",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.1.22",
+          "label": "O.1.22",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.1.26",
+          "label": "O.1.26",
+          "type": "staff_only",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Service room, staff only."
+        },
+        {
+          "id": "O.1.27",
+          "label": "O.1.27",
+          "type": "staff_only",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Server room, staff only. Next to the kitchen O.1.28 in the central core."
+        },
+        {
+          "id": "O.1.28",
+          "label": "O.1.28",
+          "type": "staff_only",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Kitchen, staff only."
+        },
+        {
+          "id": "O.1.B",
+          "label": "O.1.B",
+          "type": "corridor",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Main hallway around the central stairs."
+        },
+        {
+          "id": "O.1.C",
+          "label": "O.1.C",
+          "type": "vestibule",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "medium",
+          "notes": "Small entry space in front of rooms."
+        },
+        {
+          "id": "O.1.D",
+          "label": "O.1.D",
+          "type": "vestibule",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "medium",
+          "notes": "Small entry space in front of rooms."
+        },
+        {
+          "id": "O.1.E",
+          "label": "O.1.E",
+          "type": "vestibule",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "medium",
+          "notes": "Small entry space in front of rooms."
+        },
+        {
+          "id": "O.1.toilets",
+          "label": null,
+          "type": "toilet",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "2 toilets, marked with icons."
+        },
+        {
+          "id": "O.1.stairs",
+          "label": null,
+          "type": "stairs",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Staircase in the north-west and central stairs."
+        },
+        {
+          "id": "O.1.elevator",
+          "label": null,
+          "type": "elevator",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Elevator in the central core."
+        }
+      ]
+    },
+    {
+      "floor": 2,
+      "rooms": [
+        {
+          "id": "O.2.01",
+          "label": "O.2.01",
+          "type": "office",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Private office, behind the small corridor O.2.B."
+        },
+        {
+          "id": "O.2.02",
+          "label": "O.2.02",
+          "type": "office",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Private office, behind the small corridor O.2.B."
+        },
+        {
+          "id": "O.2.03",
+          "label": "O.2.03",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.04",
+          "label": "O.2.04",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.05",
+          "label": "O.2.05",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.06",
+          "label": "O.2.06",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.07",
+          "label": "O.2.07",
+          "type": "office",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Private office, behind the small corridor O.2.D."
+        },
+        {
+          "id": "O.2.08",
+          "label": "O.2.08",
+          "type": "office",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Private office, behind the small corridor O.2.D."
+        },
+        {
+          "id": "O.2.09",
+          "label": "O.2.09",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.10",
+          "label": "O.2.10",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.11",
+          "label": "O.2.11",
+          "type": "staff_only",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Staff only. In the central core, opposite the stairs."
+        },
+        {
+          "id": "O.2.12",
+          "label": "O.2.12",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.13",
+          "label": "O.2.13",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.14",
+          "label": "O.2.14",
+          "type": "office",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Private office, behind the small corridor O.2.E."
+        },
+        {
+          "id": "O.2.15",
+          "label": "O.2.15",
+          "type": "office",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Private office, behind the small corridor O.2.E."
+        },
+        {
+          "id": "O.2.16",
+          "label": "O.2.16",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.17",
+          "label": "O.2.17",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.18",
+          "label": "O.2.18",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.19",
+          "label": "O.2.19",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.20",
+          "label": "O.2.20",
+          "type": "office",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Private office, behind the small corridor O.2.F."
+        },
+        {
+          "id": "O.2.21",
+          "label": "O.2.21",
+          "type": "office",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Private office, behind the small corridor O.2.F."
+        },
+        {
+          "id": "O.2.22",
+          "label": "O.2.22",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.23",
+          "label": "O.2.23",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.24",
+          "label": "O.2.24",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.25",
+          "label": "O.2.25",
+          "type": "bookable_room",
+          "use": "bookable",
+          "bookable": true,
+          "clickable": true,
+          "confidence": "medium",
+          "notes": "Bookable room, door opens onto the main hallway (assumed)."
+        },
+        {
+          "id": "O.2.30",
+          "label": "O.2.30",
+          "type": "staff_only",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Server room, staff only. In the central core."
+        },
+        {
+          "id": "O.2.31",
+          "label": "O.2.31",
+          "type": "staff_only",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Kitchen, staff only. Next to the server room O.2.30 in the central core."
+        },
+        {
+          "id": "O.2.B",
+          "label": "O.2.B",
+          "type": "vestibule",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "medium",
+          "notes": "Small entry space."
+        },
+        {
+          "id": "O.2.C",
+          "label": "O.2.C",
+          "type": "corridor",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Main hallway around the central stairs."
+        },
+        {
+          "id": "O.2.D",
+          "label": "O.2.D",
+          "type": "vestibule",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "medium",
+          "notes": "Small entry space in front of rooms."
+        },
+        {
+          "id": "O.2.E",
+          "label": "O.2.E",
+          "type": "vestibule",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "medium",
+          "notes": "Small entry space in front of rooms."
+        },
+        {
+          "id": "O.2.F",
+          "label": "O.2.F",
+          "type": "vestibule",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "medium",
+          "notes": "Small entry space in front of rooms."
+        },
+        {
+          "id": "O.2.G",
+          "label": "O.2.G",
+          "type": "corridor",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "medium",
+          "notes": "Small hallway next to the toilets."
+        },
+        {
+          "id": "O.2.toilets",
+          "label": null,
+          "type": "toilet",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "3 toilets, marked with icons."
+        },
+        {
+          "id": "O.2.stairs",
+          "label": null,
+          "type": "stairs",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Staircase in the north-west and central stairs."
+        },
+        {
+          "id": "O.2.elevator",
+          "label": null,
+          "type": "elevator",
+          "use": "map_only",
+          "bookable": false,
+          "clickable": false,
+          "confidence": "high",
+          "notes": "Elevator in the central core."
+        }
+      ]
+    }
+  ]
+}

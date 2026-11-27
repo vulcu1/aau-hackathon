@@ -1,0 +1,87 @@
+id,floor,label,type,use_in_app,confidence,notes
+O.0.14,0,O.0.14,Cafe / lounge,Open area,High,"Main open area with chairs, booths and sofas. The label appears twice, but it's one area. Best spot for lost items and quiet-spot suggestions."
+O.0.123,0,O.0.123,Cafe / lounge,Open area,High,Café with tables and chairs.
+O.0.I-gaming,0,O.0.I (room),Cafe / lounge,Open area,High,"Gaming room: PlayStation, TV, table soccer."
+O.0.I-corridor,0,O.0.I (strip),Corridor / hallway,Map only,High,Long thin corridor below the gaming room.
+O.0.H,0,O.0.H,Vestibule,Map only,High,Entrance with automatic door and ventilation.
+O.0.D,0,O.0.D,Elevator,Map only,High,Elevator.
+O.0.F,0,O.0.F,Small / technical,Leave out,High,"Storage room, staff only."
+O.0.event-room,0,(no number),Large room / hall,Bookable (real),Medium,Event room in the north-east corner. We treat it as reservable.
+O.0.C,0,O.0.C,Stairs,Open area,High,Under the main stairs. Counts as open area.
+O.0.abc,0,O.0.abc,Corridor / hallway,Map only,High,Corridor.
+O.0.staff-nw,0,(no number),Small / technical,Leave out,High,Staff rooms in the top-left corner.
+O.0.stairs,0,(no number),Stairs,Map only,High,"Staircase, same spot as on floors 1 and 2."
+O.0.toilets,0,(no number),Toilet,Map only,High,"Toilets between O.0.F and O.0.D, same spot as on floors 1 and 2."
+O.0.cloakroom,0,(no number),Small / technical,Map only,High,"Cloakroom for event guests, on the east side of the event room."
+O.0.corridor-ne,0,(no number),Corridor / hallway,Map only,High,"Corridor with double doors, right of O.0.abc, above the gaming room."
+O.0.staff-mid,0,(no number),Small / technical,Leave out,Medium,2 small rooms between the main open area (O.0.14) and the gaming room. Probably staff only.
+O.0.meeting-room,0,(no number),Meeting room,Bookable (real),High,"Meeting room below the lounge, left of the entrance. Can be reserved."
+O.0.cafe-back,0,(no number),Cafe / lounge,Map only,High,"Café back area with fridges and machines, between the entrance and the café tables."
+O.0.annex-west,0,(no number),Unknown,Map only,Medium,Small annex on the west wall of the lounge. Can't be reserved.
+O.1.01,1,O.1.01,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.1.02,1,O.1.02,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.1.03,1,O.1.03,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.1.04,1,O.1.04,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.1.05,1,O.1.05,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.1.06,1,O.1.06,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.1.07,1,O.1.07,Room (office?),Map only,High,"Private office, behind the small corridor O.1.C."
+O.1.08,1,O.1.08,Room (office?),Map only,High,"Private office, behind the small corridor O.1.C."
+O.1.09,1,O.1.09,Meeting room,Bookable (real),Medium,Big meeting room (Sitzungszimmer Servicebau). We assume it can be booked.
+O.1.10,1,O.1.10,Small / technical,Map only,High,"Staff only. In the central core, opposite the stairs."
+O.1.11,1,O.1.11,Room (office?),Map only,High,"Private office, behind the small corridor O.1.D."
+O.1.12,1,O.1.12,Room (office?),Map only,High,"Private office, behind the small corridor O.1.D."
+O.1.13,1,O.1.13,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.1.14,1,O.1.14,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.1.15,1,O.1.15,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.1.17,1,O.1.17,Room (office?),Map only,High,"Private office, behind the small corridor O.1.E."
+O.1.18,1,O.1.18,Room (office?),Map only,High,"Private office, behind the small corridor O.1.E."
+O.1.19,1,O.1.19,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.1.20,1,O.1.20,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.1.21,1,O.1.21,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.1.22,1,O.1.22,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.1.26,1,O.1.26,Small / technical,Map only,High,"Service room, staff only."
+O.1.27,1,O.1.27,Small / technical,Map only,High,"Server room, staff only. Next to the kitchen O.1.28 in the central core."
+O.1.28,1,O.1.28,Small / technical,Map only,High,"Kitchen, staff only."
+O.1.B,1,O.1.B,Corridor / hallway,Map only,High,Main hallway around the central stairs.
+O.1.C,1,O.1.C,Vestibule,Map only,Medium,Small entry space in front of rooms.
+O.1.D,1,O.1.D,Vestibule,Map only,Medium,Small entry space in front of rooms.
+O.1.E,1,O.1.E,Vestibule,Map only,Medium,Small entry space in front of rooms.
+O.1.toilets,1,(no number),Toilet,Map only,High,"2 toilets, marked with icons."
+O.1.stairs,1,(no number),Stairs,Map only,High,Staircase in the north-west and central stairs.
+O.1.elevator,1,(no number),Elevator,Map only,High,Elevator in the central core.
+O.2.01,2,O.2.01,Room (office?),Map only,High,"Private office, behind the small corridor O.2.B."
+O.2.02,2,O.2.02,Room (office?),Map only,High,"Private office, behind the small corridor O.2.B."
+O.2.03,2,O.2.03,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.04,2,O.2.04,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.05,2,O.2.05,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.06,2,O.2.06,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.07,2,O.2.07,Room (office?),Map only,High,"Private office, behind the small corridor O.2.D."
+O.2.08,2,O.2.08,Room (office?),Map only,High,"Private office, behind the small corridor O.2.D."
+O.2.09,2,O.2.09,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.10,2,O.2.10,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.11,2,O.2.11,Small / technical,Map only,High,"Staff only. In the central core, opposite the stairs."
+O.2.12,2,O.2.12,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.13,2,O.2.13,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.14,2,O.2.14,Room (office?),Map only,High,"Private office, behind the small corridor O.2.E."
+O.2.15,2,O.2.15,Room (office?),Map only,High,"Private office, behind the small corridor O.2.E."
+O.2.16,2,O.2.16,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.17,2,O.2.17,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.18,2,O.2.18,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.19,2,O.2.19,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.20,2,O.2.20,Room (office?),Map only,High,"Private office, behind the small corridor O.2.F."
+O.2.21,2,O.2.21,Room (office?),Map only,High,"Private office, behind the small corridor O.2.F."
+O.2.22,2,O.2.22,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.23,2,O.2.23,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.24,2,O.2.24,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.25,2,O.2.25,Study room,Bookable (real),Medium,"Bookable room, door opens onto the main hallway (assumed)."
+O.2.30,2,O.2.30,Small / technical,Map only,High,"Server room, staff only. In the central core."
+O.2.31,2,O.2.31,Small / technical,Map only,High,"Kitchen, staff only. Next to the server room O.2.30 in the central core."
+O.2.B,2,O.2.B,Vestibule,Map only,Medium,Small entry space.
+O.2.C,2,O.2.C,Corridor / hallway,Map only,High,Main hallway around the central stairs.
+O.2.D,2,O.2.D,Vestibule,Map only,Medium,Small entry space in front of rooms.
+O.2.E,2,O.2.E,Vestibule,Map only,Medium,Small entry space in front of rooms.
+O.2.F,2,O.2.F,Vestibule,Map only,Medium,Small entry space in front of rooms.
+O.2.G,2,O.2.G,Corridor / hallway,Map only,Medium,Small hallway next to the toilets.
+O.2.toilets,2,(no number),Toilet,Map only,High,"3 toilets, marked with icons."
+O.2.stairs,2,(no number),Stairs,Map only,High,Staircase in the north-west and central stairs.
+O.2.elevator,2,(no number),Elevator,Map only,High,Elevator in the central core.
