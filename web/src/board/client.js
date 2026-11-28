@@ -4,6 +4,24 @@ const encoder = new TextEncoder();
 const hex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 const isHex = (value, length) => typeof value === 'string' && value.length === length && /^[0-9a-f]+$/.test(value);
 
+export function decodeBoardReply(text) {
+  const fields = text.split(' ');
+  if (fields.length !== 7 && fields.length !== 8) return null;
+  const [id, booking, occupancy, input, result, challenge] = fields;
+  const signature = fields.at(-1);
+  const sound = fields.length === 8 ? fields[6] : '-1';
+  if (!isHex(id, 16) || !isHex(challenge, 16) || !isHex(signature, 64) ||
+      !['reserved', 'grace', 'confirmed', 'released', 'claimed'].includes(booking) ||
+      !['unknown', 'empty', 'occupied'].includes(occupancy) || !['serial', 'camera'].includes(input) ||
+      !/^(?:-1|[0-9]{1,2}|100)$/.test(sound)) return null;
+  return {
+    id,
+    body: fields.slice(0, -1).join(' '),
+    digest: Uint8Array.from(signature.match(/../g), (byte) => parseInt(byte, 16)),
+    snapshot: { booking, occupancy, input, result, challenge, soundLevel: sound === '-1' ? null : Number(sound) },
+  };
+}
+
 export async function openBoardLink(code, broker = import.meta.env?.VITE_MIRA_MQTT_URL || DEFAULT_BROKER) {
   if (!isHex(code, 32)) throw new Error('Invalid board pairing code');
   const key = await crypto.subtle.importKey('raw', encoder.encode(code), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
@@ -36,18 +54,13 @@ export async function openBoardLink(code, broker = import.meta.env?.VITE_MIRA_MQ
   client.on('error', disconnect);
   client.on('message', async (topic, payload, packet) => {
     if (topic !== responseTopic || packet.retain || payload.length > 160) return;
-    const text = payload.toString();
-    const fields = text.split(' ');
-    const [id, booking, occupancy, input, result, challenge, signature] = fields;
+    const reply = decodeBoardReply(payload.toString());
+    if (!reply) return;
+    const { id, snapshot, digest, body } = reply;
     const request = pending.get(id);
-    if (!request || fields.length !== 7 || !isHex(challenge, 16) || !isHex(signature, 64) ||
-        !['reserved', 'grace', 'confirmed', 'released', 'claimed'].includes(booking) ||
-        !['unknown', 'empty', 'occupied'].includes(occupancy) || !['serial', 'camera'].includes(input) ||
-        !(request.action === 'q' ? result === 'status' : ['accepted', 'refused', 'changed'].includes(result))) return;
-    const body = fields.slice(0, 6).join(' ');
-    const digest = Uint8Array.from(signature.match(/../g), (byte) => parseInt(byte, 16));
+    if (!request || !(request.action === 'q' ? snapshot.result === 'status' : ['accepted', 'refused', 'changed'].includes(snapshot.result))) return;
     if (await crypto.subtle.verify('HMAC', key, digest, encoder.encode(body))) {
-      finish(id, null, { booking, occupancy, input, result, challenge });
+      finish(id, null, snapshot);
     }
   });
 

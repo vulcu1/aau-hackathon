@@ -1,6 +1,7 @@
 import roomsData from '../data/rooms.json';
 import { GEOMETRY, estimateSeats } from '../data/geometry.js';
 import { LIVE_ROOM, boardRoomStatus, explainBoardRoom } from '../board/status.js';
+import { foundDetails } from './lostItems.js';
 
 export const GHOST_AFTER_MIN = 10; // booked + nobody there for this long -> probable ghost booking
 export const GRACE_MIN = 5; // after the warning, the booker has this long to reply
@@ -208,6 +209,15 @@ function withClaimFeedback(state, roomId, text, ok, chat) {
   };
 }
 
+function lastBooker(state, roomId) {
+  if (state.board && roomId === LIVE_ROOM) {
+    const booking = state.board.snapshot?.booking;
+    return booking === 'claimed' ? USERS.lena.name : booking ? USERS.group7.name : null;
+  }
+  return state.bookings.filter((b) => b.roomId === roomId && b.start <= state.now && b.status !== 'cancelled')
+    .sort((a, b) => b.start - a.start).at(0)?.by;
+}
+
 export function reducer(state, action) {
   switch (action.type) {
     case 'TICK': {
@@ -277,6 +287,22 @@ export function reducer(state, action) {
     case 'ADD_MESSAGES':
       return { ...state, messages: [...state.messages, ...action.messages] };
 
+    case 'REPORT_FOUND': {
+      const details = foundDetails(action.item, action.where);
+      const room = ROOM_BY_ID[action.roomId];
+      if (!details || !room?.clickable || typeof action.id !== 'string' || state.lostItems.some((item) => item.id === action.id)) return state;
+      const booker = lastBooker(state, room.id);
+      const notifyUser = Object.values(USERS).find((user) => user.id !== state.user && user.name === booker)?.id ?? null;
+      const report = { ...details, id: action.id, roomId: room.id, foundAt: state.now, source: 'report', notifyUser };
+      return { ...state, lostItems: [report, ...state.lostItems] };
+    }
+    case 'READ_FOUND_NOTICE':
+      return {
+        ...state,
+        lostItems: state.lostItems.map((item) => item.id === action.id && item.notifyUser === state.user ?
+          { ...item, noticeRead: true } : item),
+      };
+
     case 'BOARD_MODE':
       return {
         ...state,
@@ -308,7 +334,7 @@ export function reducer(state, action) {
     case 'CLAIM_FEEDBACK':
       return withClaimFeedback(state, action.roomId, action.text, false, action.chat);
     case 'RESET':
-      return { ...action.initial, board: state.board };
+      return { ...action.initial, board: state.board, lostItems: [...state.lostItems.filter((item) => item.source === 'report'), ...action.initial.lostItems] };
 
     default:
       return state;

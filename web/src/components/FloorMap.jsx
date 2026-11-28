@@ -37,7 +37,10 @@ export default function FloorMap({ state, floor, selected, onSelect }) {
   const rooms = ROOMS.filter((r) => r.floor === floor && GEOMETRY[r.id]).sort(
     (a, b) => (ORDER[a.type] ?? 9) - (ORDER[b.type] ?? 9)
   );
-  const lost = state.lostItems.filter((l) => GEOMETRY[l.roomId] && rooms.some((r) => r.id === l.roomId));
+  const foundRooms = new Map();
+  for (const item of state.lostItems) {
+    if (rooms.some((room) => room.id === item.roomId) && !foundRooms.has(item.roomId)) foundRooms.set(item.roomId, item);
+  }
 
   return (
     <svg className="floor-map" viewBox="-100 -40 1140 1080" role="img" aria-label={`Floor ${floor} map`}>
@@ -109,17 +112,19 @@ export default function FloorMap({ state, floor, selected, onSelect }) {
         );
       })}
 
-      {lost.map((l) => (
-        <g key={l.id} className="lost-pin" onClick={() => onSelect(l.roomId)}>
-          <title>{`Lost item: ${l.item}`}</title>
-          {!l.small && (
-            <text x={l.pos[0]} y={l.pos[1] - 30} textAnchor="middle">
-              lost item
-            </text>
-          )}
-          <circle cx={l.pos[0]} cy={l.pos[1]} r={l.small ? 12 : 16} />
-        </g>
-      ))}
+      {[...foundRooms.values()].map((item) => {
+        const box = shapeBox(GEOMETRY[item.roomId].shapes[0]);
+        const reportPin = !item.pos;
+        const radius = reportPin ? Math.min(12, box.w * 0.15, box.h * 0.15) : item.small ? 12 : 16;
+        const [x, y] = item.pos ?? [box.x + box.w - radius - 6, box.y + radius + 6];
+        return (
+          <g key={item.roomId} className="lost-pin" onClick={() => onSelect(item.roomId)}>
+            <title>{`Found item in ${roomCode(item.roomId)}`}</title>
+            {!reportPin && !item.small && <text x={x} y={y - 30} textAnchor="middle">found item</text>}
+            <circle cx={x} cy={y} r={radius} />
+          </g>
+        );
+      })}
 
       <text className="compass" x="1030" y="-10" textAnchor="end">N ↑</text>
     </svg>

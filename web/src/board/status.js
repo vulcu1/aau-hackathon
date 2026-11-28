@@ -1,10 +1,18 @@
 export const LIVE_ROOM = 'O.1.09';
 
+export function soundLabel(level) {
+  if (level == null) return null;
+  if (level < 30) return 'quiet';
+  if (level < 60) return 'conversation level';
+  return 'loud';
+}
+
 export function boardRoomStatus(snapshot) {
   const booking = snapshot?.booking;
   const occupancy = snapshot?.occupancy;
   const owner = booking === 'claimed' ? 'Lena' : booking && booking !== 'released' ? 'Group 7' : null;
-  const base = { board: true, snapshot, owner };
+  const soundLevel = snapshot?.soundLevel ?? null;
+  const base = { board: true, snapshot, owner, soundLevel, vibe: soundLabel(soundLevel) };
   if (!snapshot || occupancy === 'unknown') return { ...base, kind: 'unknown' };
   if (occupancy === 'occupied') return { ...base, kind: 'occupied' };
   if (booking === 'released') return { ...base, kind: 'free' };

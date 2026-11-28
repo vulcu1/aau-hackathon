@@ -5,7 +5,7 @@ The [AskTheRoom Arduino sketch](AskTheRoom/AskTheRoom.ino) runs the O.1.09 booki
 ## Run in Velxio
 
 1. Open the [Velxio editor](https://velxio.dev/editor/) and select **XIAO ESP32S3 Sense** and **Arduino C++**.
-2. Paste [AskTheRoom.ino](AskTheRoom/AskTheRoom.ino) into the main sketch. Add [RoomLogic.h](AskTheRoom/RoomLogic.h) and [BoardLink.h](AskTheRoom/BoardLink.h) to the same board under those filenames.
+2. Paste [AskTheRoom.ino](AskTheRoom/AskTheRoom.ino) into the main sketch. Add [RoomLogic.h](AskTheRoom/RoomLogic.h), [BoardLink.h](AskTheRoom/BoardLink.h), and [QuietMeter.h](AskTheRoom/QuietMeter.h) to the same board under those filenames.
 3. Open **Serial** at **115200** or **Auto**, run the sketch, and send `h` for the command list. Serial simulation is the default input.
 
 | Command | What it does |
@@ -18,6 +18,8 @@ The [AskTheRoom Arduino sketch](AskTheRoom/AskTheRoom.ino) runs the O.1.09 booki
 | `e` / `p` / `u` | Set the serial room input to empty, occupied, or unknown. |
 | `a` / `b` | Select camera input or request a new empty-room reference. |
 | `w` | Start the optional Mira demo link and print this run’s pairing code. |
+| `s` | Turn the quiet meter on or off. It starts off. |
+| `l` | Print the current relative sound level or say that it is unavailable. |
 
 The Mira link uses Wi-Fi on `Velxio-GUEST` and the EMQX public test broker. The pairing code stays in Serial and the paired web app. The broker relays signed demo status and claim requests. Wi-Fi starts only after `w`, and the same board rules handle claims from Serial or the web. [Connected rehearsal](../web/README.md#connected-xiao-demo)
 
@@ -38,6 +40,16 @@ The Mira link uses Wi-Fi on `Velxio-GUEST` and the EMQX public test broker. The 
 4. Replay the warning and stop the camera input during grace. Confirm `occupancy=UNKNOWN` and that release is cancelled. Send `m` and `r` to return to the reproducible serial demo.
 
 Camera mode is experimental. The board decodes JPEGs at reduced resolution and compares luma to a manually captured empty-room reference. Two fresh, consistent frames are required for an empty or occupied decision. Frames expire after 2.5 seconds. The comparison can react to a stationary change, including a moved object, and can miss someone who is small in the frame or visually blends into the background. Large or ambiguous changes are treated as unknown. Keep both the camera and lighting fixed and calibrate with a known empty scene. The board processes frames in RAM and reports only occupancy through Serial. [Espressif JPEG decoder](https://components.espressif.com/components/espressif/esp_jpeg)
+
+### Try the quiet meter
+
+1. Send `s` to start the XIAO Sense PDM microphone on GPIO42 and GPIO41 at 16 kHz. With Velxio’s Mic toggle off, use the built-in test tone. The host microphone is optional.
+2. Send `l` to read the current level. Pair with Mira using `w` to see the same reading in the O.1.09 room panel.
+3. Send `s` again to stop the meter. Mira shows the reading as unavailable when the meter stops or samples expire.
+
+The board computes a relative 0–100 level from short audio windows. The MQTT packet contains the level. The firmware keeps no recording and the booking code continues to use its own occupancy input. The scale describes the microphone signal and requires calibration to measure environmental sound pressure. [Seeed microphone guide](https://wiki.seeedstudio.com/xiao_esp32s3_sense_mic/), [Velxio Sense reference](https://velxio.dev/xiao-esp32s3-sense-simulator/)
+
+On 28 November 2026, Velxio’s built-in tone measured **85/100** in Serial and in Mira over MQTT. A room-panel claim succeeded while the meter ran. Turning the meter off made the reading unavailable in Mira and preserved Lena’s booking.
 
 ### Rehearse with prerecorded frames
 

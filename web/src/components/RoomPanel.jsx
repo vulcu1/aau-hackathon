@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { ROOM_BY_ID, roomStatus, explain, roomTitle, fmt, USERS } from '../sim/engine.js';
 import { LIVE_ROOM } from '../sim/seed.js';
 import { canOfferClaim } from '../board/status.js';
+import { FOUND_ITEM_MAX, FOUND_LOCATION_MAX, foundDetails } from '../sim/lostItems.js';
 
 const KIND_LABEL = {
   free: 'Free now',
@@ -19,7 +21,32 @@ const TYPE_LABEL = {
   open_area: 'Open area',
 };
 
-export default function RoomPanel({ state, roomId, onClaim }) {
+function FoundItemForm({ reports, roomId, dispatch }) {
+  const [item, setItem] = useState('');
+  const [where, setWhere] = useState('');
+  const [postedId, setPostedId] = useState(null);
+  const details = foundDetails(item, where);
+  const posted = reports.find((report) => report.id === postedId);
+  return (
+    <form className="found-form" onSubmit={(event) => {
+      event.preventDefault();
+      if (!details) return;
+      const id = `found-${crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint32Array(4)).join('-')}`;
+      dispatch({ type: 'REPORT_FOUND', roomId, id, ...details });
+      setPostedId(id);
+      setItem('');
+      setWhere('');
+    }}>
+      <h3>Report a found item</h3>
+      {posted && <p role="status">Report saved.{posted.notifyUser && ` ${USERS[posted.notifyUser].name} has an in-app notice.`}</p>}
+      <label>Item<input value={item} onChange={(event) => setItem(event.target.value)} maxLength={FOUND_ITEM_MAX} required placeholder="Blue notebook" /></label>
+      <label>Where to find it<input value={where} onChange={(event) => setWhere(event.target.value)} maxLength={FOUND_LOCATION_MAX} required placeholder="At the front desk" /></label>
+      <button className="btn ghost" disabled={!details}>Save report</button>
+    </form>
+  );
+}
+
+export default function RoomPanel({ state, roomId, onClaim, dispatch }) {
   if (!roomId) return <p className="muted">Click a room on the map.</p>;
   const room = ROOM_BY_ID[roomId];
   const st = roomStatus(state, roomId);
@@ -45,10 +72,14 @@ export default function RoomPanel({ state, roomId, onClaim }) {
       {(room.bookable || room.use === 'open_area') && (
         <dl className="facts">
           {st.board ? (
-            <div>
-              <dt>Occupancy</dt>
-              <dd>{st.snapshot?.occupancy ?? 'unknown'}</dd>
-            </div>
+            <>
+              <div><dt>Occupancy</dt><dd>{st.snapshot?.occupancy ?? 'unknown'}</dd></div>
+              <div>
+                <dt>Quiet meter</dt>
+                <dd>{st.soundLevel == null ? 'Unavailable' : <>{st.vibe}<small>{st.soundLevel}/100 · XIAO mic</small></>}</dd>
+                {st.soundLevel != null && <meter className="quiet-meter" min="0" max="100" low="30" high="60" optimum="0" value={st.soundLevel} aria-label="Relative room sound" />}
+              </div>
+            </>
           ) : (
             <>
               <div><dt>People</dt><dd>{s?.count ?? 0}</dd></div>
@@ -109,12 +140,11 @@ export default function RoomPanel({ state, roomId, onClaim }) {
         <div className="lost">
           <h3>Lost items here</h3>
           {lost.map((l) => (
-            <p key={l.id}>
-              <b>{l.item}</b>, {l.where}. Spotted {fmt(l.foundAt)}.
-            </p>
+            <p key={l.id}><b>{l.item}</b> · {l.where}. {l.source === 'report' ? `Reported at ${fmt(l.foundAt)}` : 'Sample listing'}.</p>
           ))}
         </div>
       )}
+      {room.clickable && <FoundItemForm key={roomId} reports={lost} roomId={roomId} dispatch={dispatch} />}
 
       {events.length > 0 && (
         <div className="timeline">

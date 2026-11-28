@@ -7,6 +7,7 @@
 #include <jpeg_decoder.h>
 
 #include "BoardLink.h"
+#include "QuietMeter.h"
 #include "RoomLogic.h"
 
 using nexus::Booking;
@@ -33,6 +34,7 @@ StableOccupancy cameraOccupancy;
 Occupancy serialOccupancy = Occupancy::Empty;
 Occupancy lastReported = Occupancy::Unknown;
 mira::BoardLink boardLink;
+mira::QuietMeter quietMeter;
 
 QueueHandle_t cameraSamples = nullptr;
 TaskHandle_t cameraTask = nullptr;
@@ -239,6 +241,7 @@ void printHelp() {
   Serial.println("m serial input | e empty | p occupied | u unknown");
   Serial.println("a camera input | b capture an empty-room reference | h help");
   Serial.println("w pair with Mira over Wi-Fi (demo broker)");
+  Serial.println("s turn the quiet meter on or off | l show the current sound level");
 }
 
 void handleCommand(char command) {
@@ -310,6 +313,15 @@ void handleCommand(char command) {
     case 'w':
       boardLink.begin();
       break;
+    case 's':
+      quietMeter.toggle();
+      break;
+    case 'l': {
+      const int level = quietMeter.level();
+      if (level < 0) Serial.println("O.1.09 quiet meter unavailable.");
+      else Serial.printf("O.1.09 quiet meter=%d/100\n", level);
+      break;
+    }
     case '\r':
     case '\n':
     case ' ':
@@ -332,6 +344,6 @@ void loop() {
     handleCommand(static_cast<char>(Serial.read()));
   }
   const Occupancy reading = refreshBooking();
-  boardLink.poll(booking, reading, cameraEnabled.load());
+  boardLink.poll(booking, reading, cameraEnabled.load(), quietMeter.level());
   delay(10);
 }

@@ -34,7 +34,7 @@ class BoardLink {
     Serial.printf("Mira pairing code: %s\n", key_);
   }
 
-  void poll(nexus::Booking& booking, nexus::Occupancy occupancy, bool camera) {
+  void poll(nexus::Booking& booking, nexus::Occupancy occupancy, bool camera, int soundLevel) {
     if (client_ == nullptr) {
       if (requestTopic_[0] && WiFi.status() == WL_CONNECTED && millis() - lastStart_ >= 1000) {
         lastStart_ = millis();
@@ -72,9 +72,9 @@ class BoardLink {
     }
 
     char payload[192];
-    const int size = snprintf(payload, sizeof(payload), "%s %s %s %s %s %s", id,
+    const int size = snprintf(payload, sizeof(payload), "%s %s %s %s %s %s %d", id,
                               bookingCode(booking.state()), occupancyCode(occupancy),
-                              camera ? "camera" : "serial", result, challenge_);
+                              camera ? "camera" : "serial", result, challenge_, soundLevel);
     char signatureHex[65];
     if (size < 0 || static_cast<size_t>(size) + sizeof(signatureHex) >= sizeof(payload) ||
         !sign(payload, signatureHex)) return;

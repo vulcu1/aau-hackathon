@@ -74,6 +74,13 @@ The connected demo passed in Edge and Velxio on 28 November 2026 with simulated 
 
 Run `npm test` for stale and duplicate claims, board status, and disconnected behavior.
 
+## Quiet meter and lost & found
+
+- **Quiet meter.** In a paired run, send `s` in Velxio Serial, then open **Room** for O.1.09 or ask Mira “How quiet is O.1.09?” Mira displays the board’s relative sound level and labels it quiet, conversation level, or loud. Other rooms use simulated noise. [Firmware quiet meter](../firmware/README.md#try-the-quiet-meter)
+- **Found items.** Open a room, fill in **Report a found item**, and save. The report appears in the room and when you ask Mira about lost items there. In the demo, the most recent known booker gets a notice in **My bookings** if they have a Mira demo profile and someone else submitted the report. For example, report an item as Lena in O.1.09 during the Group 7 booking, then switch to Group 7. Reports and dismissed notices are saved in this browser. The preloaded examples are marked as sample listings.
+
+On 28 November 2026, Mira matched the Velxio Serial quiet-meter value, showed it as unavailable after the meter was disabled, and accepted a board-backed booking claim while the meter was on. In Edge, a found-item report appeared in the room, Group 7 received and dismissed the notice, and the assistant could find the report after a page reload.
+
 ## Swapping in an LLM (optional)
 
 `src/sim/assistant.js` is rule-based so the demo never breaks. To use an LLM, call it from the backend (never put an API key in the browser) and give it tools that wrap the existing functions: `roomStatus`, `explain`, `findRooms`, `book`.
@@ -86,4 +93,4 @@ Import the repo in Vercel, set **Root Directory** to `web`. Framework preset: Vi
 
 - The Nexus floor plans are simplified from the AAU campus plan. [Nexus floor plans and room data](../building/README.md)
 - Seat numbers are estimated from room size.
-- The calendar, identities, people counts, noise and lost-item data in the demo are fictional. The paired room uses the board’s booking state and occupancy result.
+- The demo calendar, identities, people counts, and sample listings are fictional. The paired room uses the board’s booking state, occupancy result, and optional quiet meter. Found-item reports entered by users are shown in this browser.

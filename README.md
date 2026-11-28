@@ -10,7 +10,7 @@ Lena needs a place to study at **Nexus**. In the demo, **O.1.09** is a meeting r
 
 Use the **Seeed Studio XIAO ESP32-S3 Sense** in Velxio, the simulator approved for this project. The repository contains the Nexus booking firmware and its repeatable serial demo. A separate handoff, **AskTheRoom-Velxio.zip**, contains the earlier verified serial sketch. [Firmware setup and demo scenarios](firmware/README.md), [Velxio editor](https://velxio.dev/editor/)
 
-1. Add **XIAO ESP32S3 Sense**, choose **Arduino C++**, and load `AskTheRoom.ino`, `RoomLogic.h`, and `BoardLink.h`. Run the sketch and open **Serial** at **115200**.
+1. Add **XIAO ESP32S3 Sense**, choose **Arduino C++**, and load `AskTheRoom.ino`, `RoomLogic.h`, `BoardLink.h`, and `QuietMeter.h`. Run the sketch and open **Serial** at **115200**.
 2. Send `r` to reset and `q` to query O.1.09. The board reports that the room is empty and reserved.
 3. Let the room stay empty. After **10 demo seconds** the board prints a reminder for Group 7. After **5 more seconds** it releases the reservation. Send `c` to claim the room as Lena.
 4. Reset, wait for the reminder, and send `p` before the grace period expires to simulate an arrival. Try `c` and show that Group 7 keeps the booking. Use `k` for manual confirmation and `e` to simulate an empty room.
@@ -42,6 +42,8 @@ Ask “Is O.1.09 free for a study session?” Pause the simulation and use **+5 
 
 To use the board, send `w` in Velxio Serial and enter its pairing code in the app’s demo controls. Ask “Is O.1.09 free?” or open the room on the map. The app waits for the board’s claim decision. If board status becomes unavailable, the app pauses claims for O.1.09. [Connected rehearsal](web/README.md#connected-xiao-demo)
 
+Send `s` to enable the board’s quiet meter for O.1.09. To try lost & found, open a room in Mira and save a found-item report. The latest known booker can see the notice in their demo profile. [Quiet meter and lost & found](web/README.md#quiet-meter-and-lost--found)
+
 ## Repository
 
 | Location | Contents |
@@ -57,4 +59,4 @@ To use the board, send `w` in Velxio Serial and enter its pairing code in the ap
 
 Rehearse both verified prerecorded paths before the demo. Test on-device person detection before relying on camera occupancy for real bookings. The booking rules preserve an existing reservation and block new claims when camera evidence is unknown or stale.
 
-Campus calendar integration, live reminders, and the door display are planned. Microphone-based recommendations, microSD logging, and lost-item detection are optional extensions.
+Campus calendar integration, external reminders, camera-based lost-item detection, microSD logging, and the door display are planned extensions.

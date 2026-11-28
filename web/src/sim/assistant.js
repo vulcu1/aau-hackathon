@@ -40,7 +40,12 @@ function freeUntil(st) {
   return st.next ? `free until ${fmt(st.next.start)}` : 'free for the rest of the day';
 }
 
-function findRooms(state, { size, floor }) {
+function quietPriority(status) {
+  if (status.vibe !== 'quiet') return 2;
+  return status.board ? 0 : 1;
+}
+
+function findRooms(state, { size, floor, quiet }) {
   const candidates = ROOMS.filter((r) => r.bookable)
     .map((r) => ({ r, st: roomStatus(state, r.id) }))
     .filter(({ r }) => (size ? r.seats >= size : true))
@@ -49,6 +54,7 @@ function findRooms(state, { size, floor }) {
   const free = candidates
     .filter(({ st }) => st.kind === 'free')
     .sort((a, b) => {
+      if (quiet && quietPriority(a.st) !== quietPriority(b.st)) return quietPriority(a.st) - quietPriority(b.st);
       // Prefer rooms that stay free longer, then smaller rooms that still fit (leave big rooms for groups).
       const fa = a.st.next ? a.st.next.start : Infinity;
       const fb = b.st.next ? b.st.next.start : Infinity;
@@ -69,22 +75,34 @@ function openAreas(state) {
 export function answer(state, raw) {
   const text = raw.toLowerCase().trim();
   const me = USERS[state.user].name;
+  const mentioned = findMentionedRoom(text);
+  const asksAboutQuiet = /\b(quiet|silent|noisy|noise|loud|calm|sound)\b/.test(text);
 
-  // Lost items
-  if (/\b(lost|forgot|left (my|behind)|missing|find my)\b/.test(text)) {
-    if (!state.lostItems.length) return { text: 'No items have been found today.' };
-    const lines = state.lostItems.map((l) => `• ${l.item}: ${roomTitle(l.roomId)}, ${l.where} (spotted ${fmt(l.foundAt)})`);
+  if (/\b(i found|report (a )?found)\b/.test(text)) {
     return {
-      text: `Items spotted by the room sensors today:\n${lines.join('\n')}\n\nThe last booker of the room gets notified automatically. Is one of them yours?`,
-      actions: state.lostItems.map((l) => ({ type: 'show', roomId: l.roomId, label: `Show ${roomCode(l.roomId)}` })),
+      text: 'Open the room on the map and use Report a found item. Add the item and where someone can find it.',
+      actions: mentioned ? [{ type: 'show', roomId: mentioned, label: `Show ${roomCode(mentioned)}` }] : undefined,
+    };
+  }
+  if (/\b(lost|forgot|left (my|behind)|missing|find my|found items)\b/.test(text)) {
+    const listings = state.lostItems.filter((item) => !mentioned || item.roomId === mentioned);
+    const query = text.replace(/\bo\.[a-z0-9.-]+/gi, ' ');
+    const search = query.match(/\b(?:lost|forgot|left|find)\s+(?:my|an?|the)\s+([^?!.,]+)/)?.[1]
+      .split(/\s+(?:in|at|near)\s+/)[0].trim();
+    const items = listings.filter((item) => !search || item.item.toLowerCase().includes(search)).slice(0, 6);
+    if (!items.length) return { text: 'Mira has no found-item listings for that search.' };
+    const lines = items.map((item) => `• ${item.item} · ${roomTitle(item.roomId)} · ${item.where}${item.source === 'report' ? '' : ' (sample listing)'}`);
+    return {
+      text: `Found-item listings\n${lines.join('\n')}`,
+      actions: [...new Set(items.map((item) => item.roomId))].map((roomId) => ({ type: 'show', roomId, label: `Show ${roomCode(roomId)}` })),
     };
   }
 
   // Questions about a specific room
-  const mentioned = findMentionedRoom(text);
-  if (mentioned && /\b(why|what|how|is|status|happening|going on|free|busy|marked|explain)\b/.test(text)) {
+  if (mentioned && (asksAboutQuiet || /\b(why|what|how|is|status|happening|going on|free|busy|marked|explain)\b/.test(text))) {
     const st = roomStatus(state, mentioned);
     const lines = explain(state, mentioned);
+    if (asksAboutQuiet) lines.unshift(soundExplanation(st));
     const actions = [{ type: 'show', roomId: mentioned, label: `Show ${roomCode(mentioned)}` }];
     if (canOfferClaim(state, st) && ROOM_BY_ID[mentioned].bookable) actions.unshift({ type: 'claim', roomId: mentioned, label: `Claim ${roomCode(mentioned)}` });
     return { text: `${roomTitle(mentioned)}:\n${lines.join(' ')}`, actions };
@@ -103,10 +121,10 @@ export function answer(state, raw) {
   // Finding a room
   if (/\b(room|place|space|spot|study|work|learn|meet|quiet|focus|free|book|need)\b/.test(text)) {
     const size = groupSize(text);
-    const quiet = /\b(quiet|silent|focus|concentrat|calm)\b/.test(text);
+    const quiet = asksAboutQuiet || /\b(focus|concentrate)\b/.test(text);
     const floorMatch = text.match(/floor\s*(\d)/);
     const floor = floorMatch ? parseInt(floorMatch[1], 10) : null;
-    const { free, ghosts } = findRooms(state, { size, floor });
+    const { free, ghosts } = findRooms(state, { size, floor, quiet });
 
     if (!free.length && !ghosts.length) {
       return { text: `Sorry ${me}, nothing fits right now${size ? ` for ${size}` : ''}. Try a bigger time window or another floor.` };
@@ -119,7 +137,7 @@ export function answer(state, raw) {
       parts.push(
         `${roomTitle(best.r.id)} (floor ${best.r.floor}) is ${freeUntil(best.st)}. About ${best.r.seats} seats${size ? `, fits ${size}` : ''}. Nobody is inside right now.`
       );
-      if (quiet && !best.st.board) parts.push('Simulated noise is about 31 dB.');
+      if (quiet) parts.push(soundExplanation(best.st));
       if (canOfferClaim(state, best.st)) actions.push({ type: 'claim', roomId: best.r.id, label: `Claim ${roomCode(best.r.id)}` });
       actions.push({ type: 'show', roomId: best.r.id, label: 'Show on map' });
       if (free[1]) parts.push(`Alternative: ${roomTitle(free[1].r.id)}, ${freeUntil(free[1].st)}.`);
@@ -136,4 +154,10 @@ export function answer(state, raw) {
   return {
     text: 'I can help with:\n• finding a free room ("quiet room for 2, now")\n• explaining a room ("why is O.1.09 marked?")\n• lost items ("I lost my water bottle")\n• open areas ("where can we hang out?")',
   };
+}
+
+function soundExplanation(status) {
+  if (status.board) return status.vibe ? `The XIAO microphone reads ${status.soundLevel}/100 (${status.vibe}).` :
+    'The XIAO quiet meter is unavailable.';
+  return status.vibe ? `The simulated noise level is ${status.vibe}.` : 'There is no noise reading for this room.';
 }

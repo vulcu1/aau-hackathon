@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { reducer, USERS, ROOM_BY_ID, ROOMS, roomStatus, fmt } from './sim/engine.js';
 import { createInitialState, LIVE_ROOM } from './sim/seed.js';
+import { loadFoundReports, saveFoundReports, unreadFoundNotices } from './sim/lostItems.js';
 import { useBoardLink } from './board/useBoardLink.js';
 import FloorMap from './components/FloorMap.jsx';
 import Legend from './components/Legend.jsx';
@@ -15,8 +16,13 @@ const FLOORS = [
   { n: 0, label: 'Floor 0' },
 ];
 
+function createAppState() {
+  const demo = createInitialState();
+  return { ...demo, lostItems: [...loadFoundReports(ROOM_BY_ID, USERS), ...demo.lostItems] };
+}
+
 export default function App() {
-  const [state, dispatch] = useReducer(reducer, undefined, createInitialState);
+  const [state, dispatch] = useReducer(reducer, undefined, createAppState);
   const [floor, setFloor] = useState(1);
   const [selected, setSelected] = useState(LIVE_ROOM);
   const [tab, setTab] = useState('assistant');
@@ -28,6 +34,8 @@ export default function App() {
     const id = setInterval(() => dispatch({ type: 'TICK', realMs: 1000 }), 1000);
     return () => clearInterval(id);
   }, []);
+
+  useEffect(() => saveFoundReports(state.lostItems), [state.lostItems]);
 
   const show = (roomId) => {
     if (!roomId) return;
@@ -55,7 +63,7 @@ export default function App() {
 
   const me = USERS[state.user];
   const myWarnings = state.bookings.filter((b) => b.by === me.name && b.status === 'warned' && (!state.board || b.roomId !== LIVE_ROOM)).length
-    + Number(state.user === 'group7' && state.board?.snapshot?.booking === 'grace');
+    + Number(state.user === 'group7' && state.board?.snapshot?.booking === 'grace') + unreadFoundNotices(state).length;
 
   const counts = ROOMS.filter((r) => r.floor === floor && r.bookable).reduce((acc, r) => {
     const k = roomStatus(state, r.id).kind;
@@ -126,7 +134,7 @@ export default function App() {
           </nav>
           <div className="side-body">
             {tab === 'assistant' && <Assistant state={state} dispatch={dispatch} onShow={show} onClaim={claim} />}
-            {tab === 'room' && <RoomPanel state={state} roomId={selected} onClaim={claim} />}
+            {tab === 'room' && <RoomPanel state={state} roomId={selected} onClaim={claim} dispatch={dispatch} />}
             {tab === 'bookings' && <MyBookings state={state} dispatch={dispatch} onShow={show} />}
           </div>
         </aside>

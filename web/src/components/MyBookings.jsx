@@ -1,5 +1,6 @@
 import { USERS, roomTitle, fmt, GRACE_MIN } from '../sim/engine.js';
 import { LIVE_ROOM, boardRoomStatus } from '../board/status.js';
+import { unreadFoundNotices } from '../sim/lostItems.js';
 
 const STATUS = {
   active: 'Booked',
@@ -19,6 +20,17 @@ export default function MyBookings({ state, dispatch, onShow }) {
 
   return (
     <div className="bookings">
+      {unreadFoundNotices(state).map((item) => (
+        <div key={item.id} className="alert">
+          <p className="eyebrow">Lost &amp; found</p>
+          <h3>Found in {roomTitle(item.roomId)}</h3>
+          <p><b>{item.item}</b> · {item.where}. You were the most recent booker in Mira.</p>
+          <div className="msg-actions">
+            <button className="btn ghost" onClick={() => onShow(item.roomId)}>Show room</button>
+            <button className="btn ghost" onClick={() => dispatch({ type: 'READ_FOUND_NOTICE', id: item.id })}>Dismiss notice</button>
+          </div>
+        </div>
+      ))}
       {state.board && !board.snapshot && <p className="muted" role="status">Waiting for the O.1.09 booking from the XIAO.</p>}
       {myBoardBooking && (
         <div className="alert">
