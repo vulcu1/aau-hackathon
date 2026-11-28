@@ -6,6 +6,8 @@
 
 Lena needs a study room. O.1.09 is empty, but Group 7 still holds the reservation. Show Mira explaining that, the XIAO giving Group 7 a chance to arrive, and Lena receiving a confirmed booking when the slot is released. Replay with an arrival to prove Group 7 keeps the room. Allow about **2 minutes for the core walkthrough** and **1 more minute** for the quiet meter and found-item report.
 
+**Presentation plan after the 28 November rehearsal.** Run the paired walkthrough only if the board prints **Mira board link ready** and the app shows **XIAO connected** before the demo. If pairing is unavailable, use `Mira-XIAO-CameraReplay.merged.bin` in Velxio Serial for both booking outcomes, then show **Shared quiet study** in browser simulation. Both parts passed in rehearsal. In the fallback, tell the audience when you switch from the board's prerecorded camera input to the browser's simulated sound reading.
+
 ## 1. Set up before presenting
 
 1. Use the branch or revision with the Mira board link, quiet meter and found-item form. Those three features are present on `feature/web-firmware` at `ba1bdb9`.
@@ -64,6 +66,8 @@ Close with “Mira lets students use an empty reserved room once the original bo
 
 The paired camera replay uses `Mira-XIAO-CameraReplay.zip` and its matching merged binary. With that build you can follow the same booking story in Mira while the XIAO derives occupancy from camera frames. Keep this input labeled **prerecorded demo camera input**. [Paired camera replay](../firmware/README.md#run-a-paired-camera-replay)
 
+To use the combined build in Serial, send `1b` and wait for `occupancy=EMPTY`. Send `r`, wait for the reminder and release, then send `cq` to show `CLAIMED (Lena)`. Replay with `1r` and send `2` at the reminder. Wait for `occupancy=OCCUPIED`, then send `cq` to show `CONFIRMED (Group 7)` and the refused claim.
+
 Use a **separate Velxio workspace** with `Nexus-AskTheRoom-Prerecorded.zip` and `Nexus-AskTheRoom-Prerecorded.merged.bin` from `Nexus-demo-media`. Open the project, upload the firmware, run it, and use Serial with the host camera off. This rehearsal feeds sampled JPEGs directly to the XIAO's occupancy code. Label any accompanying clip **prerecorded demo camera input**. [Firmware replay setup](../firmware/README.md#rehearse-with-prerecorded-frames)
 
 1. Send `a1b`, wait for `occupancy=EMPTY`, then send `r`. Wait for the reminder and release and send `cq`. Look for `CLAIMED (Lena)` and `input=PRERECORDED_JPEG`.
@@ -79,4 +83,4 @@ The standalone replay works through Serial if the broker is unavailable. In the 
 | Mira or the broker is unavailable, but Velxio runs | Send `m` then `rq`. Wait for release and send `cq` for Lena's claim. Replay with `r`, `p` during grace, and `cq` to show Group 7 keeping the booking. |
 | Velxio is unavailable, but Mira runs | Select **Use browser simulation** if paired. Select **Lena**, click **Reset demo**, then immediately **Pause** at **14:05**. Ask the opening question. Click **+5 min** to see the warning around **14:10**, then **+5 min** again to release and claim as Lena. For the protection replay, reset and pause again, advance once, select O.1.09 and click **3 people enter O.1.09**. Tell the audience you're showing the browser simulation. |
 
-Before going on stage, rehearse both booking outcomes once on the laptop and network you'll present with. Verify that **XIAO connected** appears, the board approves Lena's claim, and an arrival during grace keeps Group 7's reservation. If showing the optional features, check the sound level and Group 7's notice too.
+Before going on stage, rehearse both booking outcomes on the presentation laptop. If using the paired walkthrough, check for **XIAO connected** on the venue network. For the Serial and browser walkthrough, check that the board approves Lena's claim, that an arrival protects Group 7, and that Lena can join the quiet session in Mira.
