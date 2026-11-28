@@ -15,6 +15,10 @@
 #define MIRA_CAMERA_REPLAY
 #endif
 
+#if defined(MIRA_AUTO_REPLAY) && !defined(MIRA_CAMERA_REPLAY)
+#error MIRA_AUTO_REPLAY requires ReplayFrames.h
+#endif
+
 using nexus::Booking;
 using nexus::BookingEvent;
 using nexus::BookingState;
@@ -425,6 +429,61 @@ void handleCommand(char command) {
       Serial.println("Unknown command. Send h for help.");
   }
 }
+
+#ifdef MIRA_AUTO_REPLAY
+// Run the two presentation scenarios using the same inputs and claim path as Serial.
+void runAutomaticReplay(Occupancy reading) {
+  enum class Stage { Start, NoShow, ShowClaim, ArrivalGrace, Arrival, Done };
+  static Stage stage = Stage::Start;
+  static uint32_t stageAt = millis();
+  const uint32_t now = millis();
+  if (stage == Stage::Done) return;
+  if (now - stageAt >= 35000) {
+    Serial.println("Automatic replay stopped: expected camera or booking state did not arrive.");
+    stage = Stage::Done;
+    return;
+  }
+  switch (stage) {
+    case Stage::Start:
+      if (now - stageAt < 2000) return;
+      Serial.println("Demo 1 of 2: An empty reserved room. Prerecorded camera input.");
+      handleCommand('1');
+      handleCommand('r');
+      handleCommand('b');
+      stage = Stage::NoShow;
+      break;
+    case Stage::NoShow:
+      if (booking.state() != BookingState::Released || reading != Occupancy::Empty) return;
+      handleCommand('c');
+      if (booking.state() != BookingState::Claimed) return;
+      handleCommand('q');
+      stage = Stage::ShowClaim;
+      break;
+    case Stage::ShowClaim:
+      if (now - stageAt < 4000) return;
+      Serial.println("Demo 2 of 2: Someone arrives during the grace period.");
+      handleCommand('1');
+      handleCommand('r');
+      stage = Stage::ArrivalGrace;
+      break;
+    case Stage::ArrivalGrace:
+      if (booking.state() != BookingState::Grace) return;
+      handleCommand('2');
+      stage = Stage::Arrival;
+      break;
+    case Stage::Arrival:
+      if (booking.state() != BookingState::Confirmed || reading != Occupancy::Occupied) return;
+      handleCommand('c');
+      handleCommand('q');
+      Serial.println("Automatic replay complete. Lena claimed the empty room. Group 7 kept the occupied room.");
+      stage = Stage::Done;
+      break;
+    case Stage::Done:
+      return;
+  }
+  stageAt = now;
+}
+#endif
 }  // namespace
 
 void setup() {
@@ -439,6 +498,9 @@ void loop() {
     handleCommand(static_cast<char>(Serial.read()));
   }
   const Occupancy reading = refreshBooking();
+#ifdef MIRA_AUTO_REPLAY
+  runAutomaticReplay(reading);
+#endif
   boardLink.poll(booking, reading, inputLabel(roomInput.load()), quietMeter.level());
   delay(10);
 }

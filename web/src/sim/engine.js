@@ -161,7 +161,7 @@ export function vibe(noise) {
 
 // kind: free | booked (waiting for people) | ghost (probable ghost booking) | occupied | open | none
 export function roomStatus(state, roomId) {
-  if (state.board && roomId === LIVE_ROOM) return boardRoomStatus(state.board.snapshot);
+  if (state.board && roomId === LIVE_ROOM) return boardRoomStatus(state.board.snapshot, state.board.manual, state.board.relay);
   const r = ROOM_BY_ID[roomId];
   const s = state.sensors[roomId];
   if (!r) return { kind: 'none' };
@@ -498,7 +498,10 @@ export function reducer(state, action) {
     case 'BOARD_MODE':
       return {
         ...state,
-        board: action.session == null ? null : { session: action.session, snapshot: null, claimPending: false },
+        board: action.session == null ? null : {
+          session: action.session, snapshot: action.serialSnapshot ?? null, manual: Boolean(action.serialSnapshot),
+          relay: Boolean(action.relay), claimPending: false,
+        },
         claimFeedback: null,
         messages: state.messages.map((message) => !message.actions ? message : {
           ...message,
@@ -506,7 +509,7 @@ export function reducer(state, action) {
         }),
       };
     case 'BOARD_STATUS': {
-      if (state.board?.session !== action.session) return state;
+      if (!state.board || state.board.manual || state.board.session !== action.session) return state;
       const next = { ...state, board: { ...state.board, snapshot: action.snapshot, error: action.error } };
       const share = state.quietShares?.[LIVE_ROOM];
       if (!share || share.bookingId === quietStudyStatus(next, LIVE_ROOM)?.bookingId) return next;
@@ -515,10 +518,10 @@ export function reducer(state, action) {
       return { ...next, quietShares };
     }
     case 'BOARD_CLAIM_STARTED':
-      if (state.board?.session !== action.session) return state;
+      if (!state.board || state.board.manual || state.board.session !== action.session) return state;
       return { ...state, claimFeedback: null, board: { ...state.board, claimPending: true } };
     case 'BOARD_CLAIM_DONE': {
-      if (state.board?.session !== action.session) return state;
+      if (!state.board || state.board.manual || state.board.session !== action.session) return state;
       const snapshot = action.snapshot;
       const accepted = snapshot?.result === 'accepted' && snapshot.booking === 'claimed';
       let text = 'Mira did not get a claim result from the XIAO. Check the room status before trying again.';

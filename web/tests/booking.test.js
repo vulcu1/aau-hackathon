@@ -14,9 +14,36 @@ const { createInitialState, LIVE_ROOM } = await vite.ssrLoadModule('/src/sim/see
 const { answer } = await vite.ssrLoadModule('/src/sim/assistant.js');
 const { unreadFoundNotices } = await vite.ssrLoadModule('/src/sim/lostItems.js');
 const { decodeBoardReply } = await vite.ssrLoadModule('/src/board/client.js');
+const { parseSerialSnapshot } = await vite.ssrLoadModule('/src/board/serial.js');
 
 const book = { type: 'BOOK', roomId: LIVE_ROOM, chat: true };
 const boardStatus = (booking, occupancy, result = 'status') => ({ booking, occupancy, input: 'serial', result });
+
+test('Serial import reads the last complete status and accepts older input labels', () => {
+  const log = [
+    'Nexus O.1.09 | RELEASED | occupancy=EMPTY | input=replay',
+    'Claim refused.',
+    'Nexus O.1.09 | CONFIRMED (Group 7) | occupancy=OCCUPIED | input=PRERECORDED_JPEG',
+  ].join('\r\n');
+  assert.deepEqual(parseSerialSnapshot(log), { booking: 'confirmed', occupancy: 'occupied', input: 'replay', soundLevel: null });
+  assert.equal(parseSerialSnapshot('Nexus O.1.14 | RELEASED | occupancy=EMPTY | input=SERIAL'), null);
+  assert.equal(parseSerialSnapshot('Nexus O.1.09 | UNKNOWN | occupancy=EMPTY | input=SERIAL'), null);
+});
+
+test('an imported snapshot explains the board result and never exposes a web claim', () => {
+  const snapshot = parseSerialSnapshot('Nexus O.1.09 | RELEASED | occupancy=EMPTY | input=replay');
+  const manual = reducer(createInitialState(), { type: 'BOARD_MODE', session: 1, serialSnapshot: snapshot });
+  const reply = answer(manual, 'Is O.1.09 free?');
+  assert.match(reply.text, /Imported from Velxio Serial/);
+  assert.match(reply.text, /Send cq in Velxio Serial/);
+  assert.ok(reply.actions.every((action) => action.type !== 'claim'));
+  assert.equal(reducer(manual, book).claimFeedback.ok, false);
+  assert.equal(reducer(manual, { type: 'BOARD_STATUS', session: 1, snapshot: null }), manual);
+  const claimed = parseSerialSnapshot('Nexus O.1.09 | CLAIMED (Lena) | occupancy=EMPTY | input=replay');
+  const refreshed = reducer(manual, { type: 'BOARD_MODE', session: 2, serialSnapshot: claimed });
+  assert.equal(roomStatus(refreshed, LIVE_ROOM).owner, 'Lena');
+  assert.equal(roomStatus(reducer(refreshed, { type: 'BOARD_MODE', session: null }), LIVE_ROOM).board, undefined);
+});
 
 function releasedRoom() {
   const initial = createInitialState();

@@ -6,7 +6,13 @@
 
 Lena needs a study room. O.1.09 is empty, but Group 7 still holds the reservation. Show Mira explaining that, the XIAO giving Group 7 a chance to arrive, and Lena receiving a confirmed booking when the slot is released. Replay with an arrival to prove Group 7 keeps the room. Allow about **2 minutes for the core walkthrough** and **1 more minute** for the quiet meter and found-item report.
 
-**Presentation plan after the 28 November rehearsal.** Run the paired walkthrough only if the board prints **Mira board link ready** and the app shows **XIAO connected** before the demo. If pairing is unavailable, use `Mira-XIAO-CameraReplay.merged.bin` in Velxio Serial for both booking outcomes, then show **Shared quiet study** in browser simulation. Both parts passed in rehearsal. In the fallback, tell the audience when you switch from the board's prerecorded camera input to the browser's simulated sound reading.
+**Presentation plan after the 28 November rehearsal.** Use the automatic camera replay with the local browser relay for the two booking outcomes. It passed end to end in Edge and Velxio. Then select **Use browser simulation** to show **Shared quiet study** and tell the audience when you switch to the simulated sound reading. Keep Velxio Serial visible as a fallback. For interactive claims from Mira, use the paired walkthrough only if the board prints **Mira board link ready** and Mira shows **XIAO connected** before the demo.
+
+For a hands-off board run, load `Mira-XIAO-AutomaticReplay.merged.bin` and open Velxio Serial before pressing **Run**. The board replays both camera scenarios and attempts each claim automatically. The results appear in Serial. [Automatic camera replay setup](../firmware/README.md#run-the-automatic-camera-replay)
+
+To mirror those outcomes in Mira automatically, load the **Mira Velxio Serial Relay** extension once, keep one replay tab open with Serial visible, and open Mira in relay mode before running the board. [Local browser relay setup](../web/README.md#mirror-velxio-serial-automatically)
+
+To show the board's status in Mira without pairing, open **Find a room → demo controls → Import board status**. Send `q` in Velxio Serial and paste the line beginning with `Nexus O.1.09`. Choose **Import snapshot**. Send `cq` in Velxio to attempt a claim, then paste the new status line to show the outcome. The map and room panel label these as snapshots. Choose **Use browser simulation** before showing shared quiet study.
 
 ## 1. Set up before presenting
 

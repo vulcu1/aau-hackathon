@@ -7,12 +7,12 @@ export function soundLabel(level) {
   return 'loud';
 }
 
-export function boardRoomStatus(snapshot) {
+export function boardRoomStatus(snapshot, manual = false, relay = false) {
   const booking = snapshot?.booking;
   const occupancy = snapshot?.occupancy;
   const owner = booking === 'claimed' ? 'Lena' : booking && booking !== 'released' ? 'Group 7' : null;
   const soundLevel = snapshot?.soundLevel ?? null;
-  const base = { board: true, snapshot, owner, soundLevel, vibe: soundLabel(soundLevel) };
+  const base = { board: true, manual, relay, snapshot, owner, soundLevel, vibe: soundLabel(soundLevel) };
   if (!snapshot || occupancy === 'unknown') return { ...base, kind: 'unknown' };
   if (occupancy === 'occupied') return { ...base, kind: 'occupied' };
   if (booking === 'released') return { ...base, kind: 'free' };
@@ -28,7 +28,11 @@ export function explainBoardRoom(status) {
     replay: 'The XIAO derives occupancy from prerecorded camera frames.',
     serial: 'The XIAO is using simulated occupancy.',
   };
-  const lines = [inputMessages[snapshot.input]];
+  const lines = status.relay
+    ? ['Received automatically from the Velxio replay. This is the latest board snapshot.', inputMessages[snapshot.input]]
+    : status.manual
+    ? ['Imported from Velxio Serial. Send q and import the latest status to refresh.', inputMessages[snapshot.input]]
+    : [inputMessages[snapshot.input]];
   if (snapshot.occupancy === 'unknown') {
     lines.push('Occupancy is uncertain. Claims are paused.');
     if (owner) lines.push(`${owner} keeps the booking.`);
@@ -41,7 +45,11 @@ export function explainBoardRoom(status) {
   } else if (snapshot.booking === 'grace') {
     lines.push('The room is empty and reserved for Group 7. The board printed a reminder and started its five-second grace period.');
   } else if (snapshot.booking === 'released') {
-    lines.push('The room is empty and the reservation was released. Lena can claim it now.');
+    lines.push(status.relay
+      ? 'The snapshot shows an empty, released room. The Velxio replay runs the claim on the XIAO.'
+      : status.manual
+      ? 'The snapshot shows an empty, released room. Send cq in Velxio Serial to attempt a claim and read the result.'
+      : 'The room is empty and the reservation was released. Lena can claim it now.');
   } else {
     lines.push('The room is empty and reserved for Group 7. The board starts a grace period after ten demo seconds of continuous empty readings.');
   }
@@ -49,5 +57,5 @@ export function explainBoardRoom(status) {
 }
 
 export function canOfferClaim(state, status) {
-  return status.kind === 'free' && (!status.board || (state.user === 'lena' && !state.board.claimPending));
+  return status.kind === 'free' && (!status.board || (!status.manual && state.user === 'lena' && !state.board.claimPending));
 }

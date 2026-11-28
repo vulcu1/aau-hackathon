@@ -286,11 +286,69 @@ time, .num { font-variant-numeric: tabular-nums; }
 
 .found-form, .field-group { display: grid; gap: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
 .found-form h3 { margin: 0; }
+<<<<<<< HEAD
 label.field, .found-form label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
 .found-form input, .field input, .field select {
   height: 42px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-sm);
   background: var(--surface); font-size: 15px; font-weight: 400; color: var(--ink);
   transition: border-color var(--t-fast), box-shadow var(--t-fast);
+=======
+.found-form label { display: grid; gap: 4px; font-size: 13px; }
+.found-form input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.found-form .btn { justify-self: start; }
+.found-form .btn:disabled { cursor: default; opacity: .55; }
+.quiet-study { border-top: 1px solid var(--line); padding-top: 12px; }
+.quiet-study .btn { margin-top: 8px; }
+.timeline ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.timeline li { display: grid; grid-template-columns: 52px 1fr; gap: 10px; font-size: 14px; line-height: 1.4; padding-left: 10px; border-left: 3px solid var(--line); }
+.timeline time { font-family: var(--mono); color: var(--ink-3); }
+.timeline .ev-warn { border-left-color: var(--ink); }
+.timeline .ev-good { border-left-color: #1f9d55; }
+.timeline .ev-sensor { border-left-color: #3fa7e6; }
+
+/* Bookings */
+.bookings { display: flex; flex-direction: column; gap: 16px; }
+.alert { border: 2px solid var(--red); background: var(--red-soft); border-radius: 8px; padding: 16px; }
+.alert h3 { font-size: 20px; margin: 4px 0 8px; }
+.alert p { line-height: 1.45; }
+.booking-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.booking-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.booking-list li:hover { border-color: var(--ink); }
+.booking-list small { display: block; font-family: var(--mono); font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+.st-warned { border-style: dashed; border-width: 2px; }
+.st-checked_in { background: var(--red); color: white; border-color: var(--red); }
+.st-released, .st-ended { color: var(--ink-3); border-color: var(--line); }
+
+/* Footer + demo controls */
+.foot { margin-top: 28px; font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+.demo { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; z-index: 10; width: max-content; max-width: calc(100vw - 24px); }
+.demo-toggle { border: 0; background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 12px; border-radius: 999px; padding: 10px 14px; white-space: nowrap; }
+.demo-body { display: flex; align-items: center; gap: 8px; background: white; border: 2px solid var(--ink); border-radius: 999px; padding: 6px 10px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18); flex-wrap: wrap; }
+@media (max-width: 700px) { .demo { flex-direction: column-reverse; align-items: stretch; } .demo-body { border-radius: 16px; } .demo .sep { display: none; } }
+.demo .clock { font-family: var(--mono); font-weight: 700; font-size: 16px; padding: 0 6px; }
+.demo select { font: inherit; font-size: 13px; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 8px; background: white; }
+.demo .sep { width: 1px; height: 22px; background: var(--line); }
+.demo .hint { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+.board-pair { display: flex; align-items: center; gap: 6px; }
+.board-pair input { width: 150px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: 12px; -webkit-text-security: disc; }
+.board-pair .btn:disabled { cursor: default; opacity: .55; }
+.serial-import { display: grid; flex: 1 0 100%; gap: 6px; min-width: 0; padding: 8px 12px 12px; }
+.serial-import textarea { width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.serial-import .btn { justify-self: start; }
+.demo-body:has(.serial-import) { border-radius: 16px; }
+
+/* ---------- Keyboard focus ---------- */
+button:focus-visible, select:focus-visible { outline: 3px solid #3fa7e6; outline-offset: 2px; }
+.room:focus, .lost-pin:focus { outline: none; }
+.room:focus-visible .shape { stroke: #3fa7e6; stroke-width: 7; stroke-dasharray: none; }
+.lost-pin:focus-visible circle { stroke: #3fa7e6; stroke-width: 8; }
+
+/* ---------- One column: the map scrolls away with the page ---------- */
+/* Must come after the base .map-card rule (position: sticky), or the map stays pinned
+   on top while the panel below scrolls underneath it. */
+@media (max-width: 980px) {
+  .map-card { position: static; }
+>>>>>>> 9c89c5e3441ad74c22bffcda7d78cf18db508a75
 }
 .found-form input:hover, .field input:hover, .field select:hover { border-color: var(--ink-3); }
 .found-form input:focus, .field input:focus, .field select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgb(63 167 230 / 0.25); }

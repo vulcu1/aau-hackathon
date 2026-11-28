@@ -155,9 +155,15 @@ export default function FloorMap({ state, floor, selected, onSelect }) {
             })}
             {room.id === LIVE_ROOM && st.snapshot && (
               <g className="live-badge" transform={`translate(${box.x + 14} ${box.y + 16})${compact ? ' scale(1.7)' : ''}`}>
+<<<<<<< HEAD
                 <rect x="0" y="0" width="100" height="28" rx="14" />
                 <circle cx="16" cy="14" r="5" />
                 <text x="28" y="15" dominantBaseline="middle">XIAO live</text>
+=======
+                <rect x="0" y="0" width="128" height="26" rx="13" />
+                <circle cx="15" cy="13" r="5" />
+                <text x="27" y="14" dominantBaseline="middle">{st.manual ? 'XIAO SERIAL' : 'XIAO BOARD'}</text>
+>>>>>>> 9c89c5e3441ad74c22bffcda7d78cf18db508a75
               </g>
             )}
           </g>

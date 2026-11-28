@@ -62,6 +62,14 @@ The team media folder contains `Nexus-AskTheRoom-Prerecorded.zip` and `Nexus-Ask
 
 The rehearsal build decodes JPEG samples from the team clips on the XIAO and applies the shared occupancy and booking logic. The original demo sketch includes the camera driver. The rehearsal reports `input=PRERECORDED_JPEG`. If showing the clips alongside the simulator, label them **prerecorded demo camera input**.
 
+### Run the automatic camera replay
+
+In Velxio, select **XIAO ESP32S3 Sense**, load `Mira-XIAO-AutomaticReplay.merged.bin` from `Nexus-demo-media`, open **Serial**, and select **Run**. After boot, the board calibrates on prerecorded empty frames, releases O.1.09 after the grace period, and attempts Lena's claim. It then resets the demo, starts the arrival frames during the next grace period, and attempts a second claim. Serial shows the two results and stops on the second result. Restart the simulator to replay.
+
+The automatic build uses prerecorded JPEGs and the normal booking rules. To rebuild it, add `ReplayFrames.h` as below and define `MIRA_AUTO_REPLAY` before the includes in the sketch. The team media folder also contains `Mira-XIAO-AutomaticReplay.zip` with that configuration. The results appear in Velxio Serial.
+
+On 28 November 2026, this image compiled and completed both scenarios in Velxio with zero Serial commands. The log showed `CLAIMED (Lena)` on the empty scene, `CONFIRMED (Group 7)` on the occupied scene, and the refused second claim.
+
 ### Run a paired camera replay
 
 Open `Mira-XIAO-CameraReplay.zip` from the team media folder in Velxio, load its matching `Mira-XIAO-CameraReplay.merged.bin`, and run on **XIAO ESP32S3 Sense**. Keep the host camera off. Pair Mira with the code printed by `w`. This build combines the board link, microphone support, and optional prerecorded frames.
