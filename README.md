@@ -1,146 +1,48 @@
-# Ask the Room: Smart Campus Room Assistant
+# Ask the Room
 
-> Infineon Challenge (Challenge 01): Smart Campus Room Assistant
-> Built on the **XIAO ESP32-S3 Sense** in the [Velxio online simulator](https://velxio.dev/xiao-esp32s3-sense-simulator/)
+**Infineon Challenge 01 — Smart Campus Room Assistant**
 
-## The problem
+AAU AI Hackathon, Universität Klagenfurt, 27–29 November 2026. [Event announcement](https://www.aau.at/en/blog/erster-aau-ki-hackathon-findet-von-27-bis-29-november-an-der-universitaet-klagenfurt-statt/)
 
-Shared campus rooms are hard to find. A room shows as **booked**, but often nobody is inside. These are **ghost bookings**. Students waste time walking from door to door, and booked-but-empty rooms stay unused all day.
+Lena needs a place to study. The calendar shows that **O.1.09**, the meeting room on floor 1 of the Servicebau, is reserved by **Group 7**, but the room is empty. Ask the Room explains the booking, gives Group 7 time to respond, and lets Lena claim the room if the reservation is released and the room stays empty.
 
-The booking system and the real room **tell different stories**. Nobody connects them.
+## Run the board demo
 
-## Our solution
+Use the **Seeed Studio XIAO ESP32-S3 Sense** in Velxio, the simulator approved for this project. The Arduino sketch `AskTheRoom.ino` and walkthrough `Velxio-demo.md` are in the team's separate **AskTheRoom-Velxio.zip** handoff. [Velxio editor](https://velxio.dev/editor/), [Sense board reference](https://velxio.dev/docs/boards/reference/xiao-esp32s3-sense/)
 
-**Ask the Room** compares the **booking calendar** with the **real occupancy** measured by a sensor board in every room. It then helps students in plain language:
+1. Add **XIAO ESP32S3 Sense**, choose **Arduino C++**, paste the sketch, and run it. Open **Serial**.
+2. Send `r` to reset and `q` to query O.1.09. The board reports that the room is empty and reserved.
+3. Let the room stay empty. After **10 demo seconds** the board prints a reminder for Group 7. After **5 more seconds** it releases the reservation. Send `c` to claim the room as Lena.
+4. Reset, wait for the reminder, and send `p` before the grace period expires to simulate an arrival. Try `c` and show that Group 7 keeps the booking. Use `k` for manual confirmation and `e` to simulate an empty room.
 
-> "Z.1.09 is booked by Group 7 from 14:00, but nobody has been there for 22 minutes. It's probably a ghost booking. The booker has been notified. If they don't confirm within 5 minutes, you can claim it."
+The handoff records successful compilation and the no-show and arrival replays on 28 November 2026. The emulated board runs the timers, booking decisions, and claim validation. The calendar, occupancy inputs, and reminder delivery are simulated. The reminder is visible in Serial. The optional door LED circuit still needs verification.
 
-The student claims the room with one tap, and the door display updates right away.
+## Run the web prototype
 
-### Main scenario: ghost booking → free room
+The separate `web` branch has a React/Vite floor map for Servicebau floors 0–2, a rule-based assistant, room details, and a Group 7 booking view. All data is simulated in the browser, including the room marked **LIVE SENSOR**. [Web branch and setup](https://github.com/vulcu1/aau-hackathon/tree/web/web)
 
-1. A student asks: *"I need a quiet room for 2 people, now."*
-2. The assistant finds a room that is booked but empty, and explains why it's probably a ghost booking.
-3. The booker gets a ping: *"Are you still coming?"*
-4. No answer after the grace period → the room is **released**.
-5. The student **claims** it. The door display turns from amber to red.
-6. If someone is actually in the room, or presses **"I'm here"**, the booking is kept.
+Run these commands from the `web` directory on that branch.
 
-## How it works
-
-```
-┌──────────────────────────┐   MQTT (JSON)   ┌──────────────────────┐   HTTP   ┌──────────────────────┐
-│  Room board (XIAO S3)    │ ──────────────► │  Backend             │ ◄──────► │  Assistant (web)     │
-│  camera · mic · display  │ ◄────────────── │  bookings + rules    │          │  floor map + chat    │
-│  button · Wi-Fi          │    commands     │                      │          │  claim button        │
-└──────────────────────────┘                 └──────────────────────┘          └──────────────────────┘
+```sh
+npm ci
+npm run dev
 ```
 
-**1. Room board (XIAO ESP32-S3 Sense)**
-- Detects presence and counts people with the camera.
-- Measures the noise level with the microphone.
-- Shows the room status on the door display: 🟥 occupied · ⬚ ghost booking · ⬜ free now.
-- Has a button for **Claim** / **I'm here**.
-- Sends only numbers. **No images ever leave the room.**
+Ask “Is O.1.09 free for a study session?” Pause the simulation and use **+5 min** twice from its seeded **14:05** start to show the **14:10** warning and **14:15** release. Switch to **Group 7** to see the reminder, or reset and use **3 people enter O.1.09** during the grace period to show automatic check-in. The web thresholds are **10 simulated minutes** empty and **5 simulated minutes** of grace.
 
-**2. Backend**
-- Holds the booking calendar (simulated).
-- Merges bookings with sensor data and runs the ghost-booking rule.
-- Notifies bookers and sends status updates back to the boards.
+For the browser demonstration, use the Room panel and its current status when claiming. A claim button in an earlier chat message can still add a booking after the room becomes unavailable. The board demo runs independently.
 
-**3. Assistant (web app)**
-- Live floor map of building Z, floor 1.
-- Chat box for questions in plain language.
-- Explains every answer with evidence, and offers one-tap claiming.
+## Repository
 
-### Sensor message format
+| Location | Contents |
+| --- | --- |
+| [`building/`](building/) | Floor plans, the canonical room data in JSON, and a matching CSV room list. Some classifications and booking permissions are team estimates. |
+| [`docs/`](docs/) | Pitch research and the hackathon ideas comparison. |
+| `web` branch | Browser prototype under `web/`. |
+| Team Velxio handoff | Arduino firmware and serial demo walkthrough. |
 
-```json
-{
-  "room": "Z.1.09",
-  "present": false,
-  "count": 0,
-  "noise_db": 32,
-  "confidence": 0.94,
-  "last_seen": "2026-11-28T14:03:00Z"
-}
-```
+## Planned work
 
-### Ghost-booking rule
+Feed stable camera-derived occupancy into the Sense firmware, and verify the empty-room release and arrival protection paths in Velxio. Missing or stale readings should preserve an existing reservation and block new claims until availability is known. Process images on the board and expose only room status or derived occupancy metadata.
 
-| Situation | Result |
-|---|---|
-| Booked + people present | **Occupied** |
-| Booked + no presence for 15 min | **Suspected ghost booking** → booker is notified |
-| Suspected + no reply within 5 min | **Released**, students can claim it |
-| Presence detected or "I'm here" pressed | Booking **kept** |
-| Not booked + no presence | **Free now** |
-
-*(Times can be configured. They are shortened for the demo.)*
-
-## Board features used
-
-| Feature | What we use it for | Why it matters |
-|---|---|---|
-| Camera | Presence detection and people counting | The core of ghost-booking detection |
-| On-device AI (ESP-DL) | Person detection on the board | Images never leave the room, which protects privacy |
-| PDM microphone | Noise level | "Find a quiet room," plus a backup presence signal |
-| Wi-Fi + MQTT | Sends status, receives commands | Live updates for the assistant |
-| Display + button | Door sign, claim and check-in | Interaction right at the room |
-| microSD | Empty-room reference image, occupancy log | Lost-item detection, works offline |
-| Battery + sleep | Periodic sensing, sleeping in between | Could run on battery in every room |
-| Dual core | Camera/AI on one core, Wi-Fi/display on the other | Stays smooth and responsive |
-
-## Features and roadmap
-
-**MVP: end to end**
-- [ ] Board detects presence and publishes status over MQTT
-- [ ] Backend with booking calendar and ghost-booking rule
-- [ ] Web app with floor map, assistant answer and claim button
-- [ ] Door display updates when a room is claimed
-
-**Next**
-- [ ] Quiet-room recommendations from the mic level
-- [ ] "I'm here" check-in button on the board
-- [ ] Answers explained with evidence (time since last presence, confidence)
-
-**Stretch**
-- [ ] Left-behind item detection: compare the empty room with a reference image
-- [ ] Usage stats: share of booked hours that were actually empty
-- [ ] Low-power mode with battery status on the door display
-
-## Privacy
-
-- Camera frames are processed **on the board** and never sent anywhere.
-- Only room status (present, count, noise level) goes over the network.
-- No audio is recorded. Only the noise level is measured.
-
-## What is real and what is simulated
-
-- **Real (in the simulator):** firmware, camera and mic processing, MQTT messaging, backend logic, web assistant.
-- **Simulated:** the booking calendar, the other rooms on the floor map, and the booker notifications.
-
-## Project structure
-
-```
-/firmware    XIAO ESP32-S3 Sense code (camera, mic, display, MQTT)
-/backend     booking calendar, ghost-booking rules, MQTT bridge
-/web         assistant web app (floor map + chat)
-/docs        pitch slides, demo script, screenshots
-```
-
-## Getting started
-
-1. Open the [Velxio XIAO ESP32-S3 Sense simulator](https://velxio.dev/xiao-esp32s3-sense-simulator/) and load the code from `/firmware`.
-2. Start the backend (see `/backend`).
-3. Open the web app (see `/web`).
-4. Turn on the camera in the simulator, step in front of the webcam, and watch the room status change.
-
-## Team
-
-| Name | Role |
-|---|---|
-| _name_ | Firmware |
-| _name_ | Backend |
-| _name_ | Web app and assistant |
-| _name_ | Pitch and demo |
+For a connected demo, show the board-backed O.1.09 state in the web assistant and enforce availability when a claim is submitted. Backend and MQTT integration, live reminders, and the door display are planned. Microphone-based recommendations, microSD logging, and lost-item detection are optional extensions.
