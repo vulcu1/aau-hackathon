@@ -1,4 +1,4 @@
-# Ask the Room: web app
+# Mira: web app
 
 React (Vite) website for the Smart Campus Room Assistant. It shows Nexus (floors 0–2) with simulated room status, a chat assistant, room details and booker notifications.
 

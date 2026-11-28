@@ -73,7 +73,7 @@ export default function Assistant({ state, dispatch, onShow }) {
           send(input);
         }}
       >
-        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={`Ask the room, ${me.name}…`} aria-label="Ask the assistant" />
+        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={`Ask Mira, ${me.name}…`} aria-label="Ask the assistant" />
         <button className="btn primary" type="submit">
           Ask
         </button>

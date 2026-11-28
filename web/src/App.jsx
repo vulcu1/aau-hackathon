@@ -49,7 +49,7 @@ export default function App() {
             <span className="caret">&gt;</span> campus_compile · challenge_01 · infineon
           </p>
           <h1>
-            Ask the <em>Room.</em>
+            Mira<em>.</em>
           </h1>
           <p className="lede">Booked is not the same as used. Find a free room at Nexus, see ghost bookings, and get your things back.</p>
         </div>
