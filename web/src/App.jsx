@@ -3,6 +3,7 @@ import { reducer, USERS, ROOM_BY_ID } from './sim/engine.js';
 import { createInitialState, LIVE_ROOM } from './sim/seed.js';
 import { loadFoundReports, saveFoundReports, unreadFoundNotices } from './sim/lostItems.js';
 import { useBoardLink } from './board/useBoardLink.js';
+import { parseSerialSnapshot } from './board/serial.js';
 import { useRoute, navigate } from './router.js';
 import SiteNav from './components/SiteNav.jsx';
 import DemoControls from './components/DemoControls.jsx';
@@ -46,6 +47,8 @@ export default function App() {
   const [tab, setTab] = useState('assistant');
   const [pairing, setPairing] = useState(null);
   const nextSession = useRef(0);
+  const relayEnabled = useRef(typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('serial-relay') === '1');
+  const lastRelayLine = useRef('');
   const panelScroll = useRef(false);
   const [panelRequest, setPanelRequest] = useState(0);
   const claimOnBoard = useBoardLink(pairing, dispatch);
@@ -57,6 +60,35 @@ export default function App() {
 
   useEffect(() => saveFoundReports(state.lostItems), [state.lostItems]);
   useEffect(() => saveSession(signedIn ? state.user : null), [signedIn, state.user]);
+
+  useEffect(() => {
+    if (path !== '/map' || !relayEnabled.current) return;
+    const onReplayStatus = (event) => {
+      if (!relayEnabled.current || event.source !== window || event.origin !== window.location.origin ||
+          event.data?.type !== 'mira:velxio-replay-status') return;
+      const line = event.data.line;
+      if (typeof line !== 'string' || line.length > 160 || line === lastRelayLine.current) return;
+      const serialSnapshot = parseSerialSnapshot(line);
+      if (serialSnapshot?.input !== 'replay') return;
+      if (!lastRelayLine.current) {
+        setSelected(LIVE_ROOM);
+        setFloor(ROOM_BY_ID[LIVE_ROOM].floor);
+        setTab('room');
+      }
+      lastRelayLine.current = line;
+      dispatch({ type: 'BOARD_MODE', session: ++nextSession.current, serialSnapshot, relay: true });
+    };
+    const request = () => {
+      if (relayEnabled.current) window.postMessage({ type: 'mira:request-velxio-replay' }, window.location.origin);
+    };
+    window.addEventListener('message', onReplayStatus);
+    request();
+    const timer = window.setInterval(request, 500);
+    return () => {
+      window.removeEventListener('message', onReplayStatus);
+      window.clearInterval(timer);
+    };
+  }, [path]);
 
   const show = (roomId) => {
     if (!roomId) return;
@@ -93,6 +125,7 @@ export default function App() {
   };
 
   const pairBoard = (code) => {
+    relayEnabled.current = false;
     nextSession.current += 1;
     const session = code ? nextSession.current : null;
     dispatch({ type: 'BOARD_MODE', session });
@@ -100,6 +133,7 @@ export default function App() {
   };
 
   const importBoardStatus = (serialSnapshot) => {
+    relayEnabled.current = false;
     nextSession.current += 1;
     dispatch({ type: 'BOARD_MODE', session: nextSession.current, serialSnapshot });
     setPairing(null);
@@ -147,7 +181,9 @@ export default function App() {
       )}
 
       {(path === '/map' || path === '/lost-found') && (
-        <DemoControls state={state} dispatch={dispatch} selected={selected} onPairBoard={pairBoard} onImportBoard={importBoardStatus} roomControls={path === '/map'} />
+        <DemoControls state={state} dispatch={dispatch} selected={selected} onPairBoard={pairBoard}
+          onImportBoard={importBoardStatus} relayWaiting={path === '/map' && relayEnabled.current && !state.board}
+          roomControls={path === '/map'} />
       )}
     </div>
   );

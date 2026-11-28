@@ -93,6 +93,16 @@ The connected demo passed in Edge and Velxio on 28 November 2026 with simulated 
 
 Run `npm test` for stale and duplicate claims, board status, and disconnected behavior.
 
+## Mirror Velxio Serial automatically
+
+The local relay copies the automatic replay's O.1.09 status lines to Mira in the same Edge or Chrome profile. The imported snapshots show the XIAO's claim decisions. Keep Velxio's Serial monitor open so the extension can read its output.
+
+1. Open `edge://extensions` or `chrome://extensions`. Enable **Developer mode**, choose **Load unpacked**, and select [the Serial relay folder](../tools/serial-relay/).
+2. Open or reload one Velxio editor tab and load `Mira-XIAO-AutomaticReplay.merged.bin`. If the extension was just installed, reload existing tabs before loading the firmware.
+3. Open Mira locally at `http://localhost:5173/?serial-relay=1#/map` (use the port printed by Vite). Then start the replay in Velxio. The room opens automatically when Mira receives the first board result and updates at the second result.
+
+The extension exchanges messages inside the browser. Its source matches the Velxio editor and loopback Mira. Keep one qualifying replay tab open so the source is unambiguous. Choose **Use browser simulation** to exit the relay for the current page session.
+
 ## Import a Velxio Serial snapshot
 
 In **Find a room → demo controls**, choose **Import board status**. Send `q` in Velxio, copy the latest line beginning with `Nexus O.1.09`, paste it and choose **Import snapshot**. Mira shows the imported booking and occupancy on the map and in the room panel. A new reading requires a new import.
