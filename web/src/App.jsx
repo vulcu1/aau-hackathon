@@ -51,7 +51,7 @@ export default function App() {
           <h1>
             Ask the <em>Room.</em>
           </h1>
-          <p className="lede">Booked is not the same as used. Find a free room in the Servicebau, see ghost bookings, and get your things back.</p>
+          <p className="lede">Booked is not the same as used. Find a free room at Nexus, see ghost bookings, and get your things back.</p>
         </div>
         <div className="who">
           <span className="eyebrow">viewing as</span>
@@ -64,7 +64,7 @@ export default function App() {
             ))}
           </div>
           <span className="now">
-            Servicebau · <b>{fmt(state.now)}</b>
+            Nexus · <b>{fmt(state.now)}</b>
           </span>
         </div>
       </header>
@@ -72,7 +72,7 @@ export default function App() {
       <main className="grid">
         <section className="map-card">
           <div className="map-top">
-            <p className="map-title">// servicebau (O), floor {floor}, live</p>
+            <p className="map-title">Nexus · Floor {floor}</p>
             <div className="floors" role="tablist" aria-label="Floor">
               {FLOORS.map((f) => (
                 <button key={f.n} className={floor === f.n ? 'on' : ''} onClick={() => setFloor(f.n)} aria-label={f.label}>
@@ -111,7 +111,7 @@ export default function App() {
       </main>
 
       <footer className="foot">
-        Floor plans simplified from the AAU campus plan. Bookings and sensor values are simulated, except the live sensor room once the board is connected.
+        Nexus floor plans are simplified from the AAU campus plan. Bookings and sensor values are simulated.
       </footer>
 
       <DemoControls state={state} dispatch={dispatch} selected={selected} />

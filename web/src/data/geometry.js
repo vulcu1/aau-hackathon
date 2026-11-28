@@ -1,4 +1,4 @@
-// Simplified floor plans of the Servicebau (O), traced from the AAU campus plan.
+// Simplified Nexus floor plans, traced from the AAU campus plan.
 // Coordinates: each floor is a 1000 x 1000 box (north = top), straightened (the real
 // building is rotated a few degrees on the campus map).
 // Every key matches a room id in rooms.json.
@@ -53,7 +53,7 @@ const FLOOR_1 = {
   'O.1.07': { shapes: [r(0, 765, 180, 235)] },
   'O.1.C': { shapes: [r(180, 765, 133, 40)] },
   'O.1.08': { shapes: [r(180, 805, 133, 195)] },
-  'O.1.09': { shapes: [r(313, 765, 364, 235)], name: 'Sitzungszimmer Servicebau' },
+  'O.1.09': { shapes: [r(313, 765, 364, 235)], name: 'Meeting room' },
   'O.1.D': { shapes: [r(677, 765, 133, 40)] },
   'O.1.11': { shapes: [r(677, 805, 133, 195)] },
   'O.1.12': { shapes: [r(810, 720, 190, 280)] },

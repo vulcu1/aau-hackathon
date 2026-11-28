@@ -1,6 +1,6 @@
 # Ask the Room: web app
 
-React (Vite) website for the Smart Campus Room Assistant. It shows the real Servicebau (floors 0–2) with live room status, a chat assistant, room details and booker notifications.
+React (Vite) website for the Smart Campus Room Assistant. It shows Nexus (floors 0–2) with simulated room status, a chat assistant, room details and booker notifications.
 
 Right now everything runs **in the browser with simulated data**, so it works without the board or a backend. Later, the simulation is replaced by data from the backend (see "Connecting the backend").
 
@@ -81,6 +81,6 @@ Import the repo in Vercel, set **Root Directory** to `web`. Framework preset: Vi
 
 ## Notes
 
-- Floor plans are simplified and straightened from the [AAU campus plan](https://campusplan.aau.at/).
+- The Nexus floor plans are simplified from the AAU campus plan. [Nexus floor plans and room data](../building/README.md)
 - Seat numbers are estimated from room size.
 - All bookings, people counts and noise levels are simulated until the board and backend are connected.

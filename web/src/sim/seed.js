@@ -1,4 +1,4 @@
-// Demo scenario: today, 14:05, Servicebau.
+// Demo scenario: today, 14:05, Nexus.
 // All bookings and sensor values here are simulated.
 // O.1.09 is the room that will be connected to the real (simulated) XIAO board.
 
@@ -72,7 +72,7 @@ export function createInitialState() {
   const messages = [
     {
       from: 'assistant',
-      text: 'Hi! I know which rooms in the Servicebau are booked and which are actually in use. Ask me for a room, why a room is marked, or about lost items.',
+      text: 'Hi! I know which rooms at Nexus are booked and which are actually in use. Ask me for a room, why a room is marked, or about lost items.',
     },
   ];
 
