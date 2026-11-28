@@ -17,6 +17,16 @@ Use the **Seeed Studio XIAO ESP32-S3 Sense** in Velxio, the simulator approved f
 
 The handoff records successful compilation and the no-show and arrival replays on 28 November 2026. The emulated board runs the timers, booking decisions, and claim validation. The calendar, occupancy inputs, and reminder delivery are simulated. The reminder is visible in Serial. The optional door LED circuit still needs verification.
 
+### Check camera input
+
+The standalone [CameraProbe sketch](firmware/CameraProbe/CameraProbe.ino) checks the Sense camera path before occupancy is wired into the booking demo.
+
+1. In a separate Velxio workspace, select **XIAO ESP32S3 Sense** and **Arduino C++**. Paste the probe into the sketch editor.
+2. Open **Serial**, select **115200** or **Auto**, and run the sketch. To test with a webcam, use the board's **Camera** control and approve access in the browser.
+3. Look for successive `frame=` lines with **320×240** dimensions, a nonzero byte count, and increasing timestamps. The checksum compares the JPEG bytes between frames. The timestamp shows when the sketch received the frame, and `capture_ms` shows how long the driver call took.
+
+Live frame capture was verified in Velxio on 28 November 2026. The Serial log shows 204 consecutive 320×240 JPEG frames after the camera input started. If Serial reports an initialization error, check the selected board. If initialization succeeds and Serial reports missing frames, check the camera source. [Velxio Sense camera example](https://velxio.dev/example/xiao-esp32s3-sense-camera)
+
 ## Run the web prototype
 
 The separate `web` branch has a React/Vite floor map for Servicebau floors 0–2, a rule-based assistant, room details, and a Group 7 booking view. All data is simulated in the browser, including the room marked **LIVE SENSOR**. [Web branch and setup](https://github.com/vulcu1/aau-hackathon/tree/web/web)
@@ -38,6 +48,7 @@ For the browser demonstration, use the Room panel and its current status when cl
 | --- | --- |
 | [`building/`](building/) | Floor plans, the canonical room data in JSON, and a matching CSV room list. Some classifications and booking permissions are team estimates. |
 | [`docs/`](docs/) | Pitch research and the hackathon ideas comparison. |
+| [`firmware/CameraProbe/`](firmware/CameraProbe/) | Standalone Sense camera diagnostic. |
 | `web` branch | Browser prototype under `web/`. |
 | Team Velxio handoff | Arduino firmware and serial demo walkthrough. |
 
