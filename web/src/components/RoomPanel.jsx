@@ -152,7 +152,9 @@ export default function RoomPanel({ state, roomId, onClaim, dispatch }) {
         </button>
       )}
       {st.board && state.board.claimPending && <p role="status">Checking your claim with the XIAO…</p>}
-      {state.claimFeedback?.roomId === roomId && <p className="notice" role="status">{state.claimFeedback.text}</p>}
+      {state.claimFeedback?.roomId === roomId && (st.board || state.claimFeedback.kind === st.kind) && (
+        <p className="notice" role="status">{state.claimFeedback.text}</p>
+      )}
       {st.kind === 'ghost' && !st.board && (
         <div className="notice">
           Waiting for {st.booking.by} to reply. If they don't, you can claim it at <b>{fmt(st.releaseAt)}</b>.

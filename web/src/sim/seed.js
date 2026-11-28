@@ -78,8 +78,9 @@ export function createInitialState() {
 
   return {
     now: at(14, 5),
-    running: true,
-    speed: 20, // simulated seconds per real second
+    // Starts paused so the 14:05 scene waits for the presenter (and for anyone opening the link).
+    running: false,
+    speed: 20, // simulated seconds per real second, once Play is pressed
     user: 'lena',
     sensors,
     bookings,

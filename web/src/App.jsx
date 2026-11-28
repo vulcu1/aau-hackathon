@@ -46,6 +46,8 @@ export default function App() {
   const [tab, setTab] = useState('assistant');
   const [pairing, setPairing] = useState(null);
   const nextSession = useRef(0);
+  const panelScroll = useRef(false);
+  const [panelRequest, setPanelRequest] = useState(0);
   const claimOnBoard = useBoardLink(pairing, dispatch);
 
   useEffect(() => {
@@ -61,7 +63,16 @@ export default function App() {
     setSelected(roomId);
     setFloor(ROOM_BY_ID[roomId].floor);
     setTab('room');
+    panelScroll.current = true;
+    setPanelRequest((n) => n + 1);
     navigate('/map');
+  };
+
+  // On narrow screens the room panel sits below the map: Dashboard scrolls to it once per request.
+  const takePanelScroll = () => {
+    const pending = panelScroll.current;
+    panelScroll.current = false;
+    return pending;
   };
 
   const signIn = (user) => {
@@ -121,11 +132,13 @@ export default function App() {
           setTab={setTab}
           claim={claim}
           warnings={myWarnings}
+          panelRequest={panelRequest}
+          takePanelScroll={takePanelScroll}
         />
       )}
 
       {(path === '/map' || path === '/lost-found') && (
-        <DemoControls state={state} dispatch={dispatch} selected={selected} onPairBoard={pairBoard} />
+        <DemoControls state={state} dispatch={dispatch} selected={selected} onPairBoard={pairBoard} roomControls={path === '/map'} />
       )}
     </div>
   );

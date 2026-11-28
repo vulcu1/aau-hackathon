@@ -102,7 +102,7 @@ On 28 November 2026, Mira matched the Velxio Serial quiet-meter value, showed it
 
 ## Shared quiet study
 
-1. Open **Find a room** and pause the demo clock. In browser simulation, select O.1.09 and use **Reset demo** (then pause again), **3 people enter O.1.09**, and **Simulate quiet**.
+1. Open **Find a room** and keep the demo clock paused (it starts paused). In browser simulation, select O.1.09 and use **Reset demo**, **3 people enter O.1.09**, and **Simulate quiet**.
 2. Switch to **Group 7**, open **Room**, and choose **Offer one spare seat** under **Shared quiet study**. The host can end the offer in the same panel.
 3. Switch to **Lena** and ask “Can I join a quiet study session?” Open the suggested room and choose **Join quiet study**. Mira confirms the guest's place and Group 7 remains the booker.
 4. To show how the sound reading affects the offer, choose **Simulate conversation** before joining. New joins pause until the room is quiet again. The guest can leave using the room panel.

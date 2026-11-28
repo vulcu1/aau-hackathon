@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { USERS, ROOMS, roomStatus, fmt } from '../sim/engine.js';
 import FloorMap from '../components/FloorMap.jsx';
 import Legend from '../components/Legend.jsx';
@@ -5,13 +6,39 @@ import RoomPanel from '../components/RoomPanel.jsx';
 import Assistant from '../components/Assistant.jsx';
 import MyBookings from '../components/MyBookings.jsx';
 
+const TABS = [
+  { id: 'assistant', label: 'Assistant' },
+  { id: 'room', label: 'Room' },
+  { id: 'bookings', label: 'My bookings' },
+];
+
 const FLOORS = [
   { n: 2, label: 'Floor 2' },
   { n: 1, label: 'Floor 1' },
   { n: 0, label: 'Floor 0' },
 ];
 
-export default function Dashboard({ state, dispatch, floor, setFloor, selected, show, tab, setTab, claim, warnings }) {
+export default function Dashboard({ state, dispatch, floor, setFloor, selected, show, tab, setTab, claim, warnings, panelRequest, takePanelScroll }) {
+  const sideRef = useRef(null);
+  const tabRefs = useRef({});
+
+  useEffect(() => {
+    if (!takePanelScroll() || !window.matchMedia('(max-width: 980px)').matches) return;
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    sideRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+  }, [panelRequest]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Arrow keys move between tabs (WAI-ARIA tabs pattern).
+  const onTabKey = (e) => {
+    const i = TABS.findIndex((t) => t.id === tab);
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    const next = e.key === 'Home' ? TABS[0] : e.key === 'End' ? TABS.at(-1) : step ? TABS[(i + step + TABS.length) % TABS.length] : null;
+    if (!next) return;
+    e.preventDefault();
+    setTab(next.id);
+    tabRefs.current[next.id]?.focus();
+  };
+
   const counts = ROOMS.filter((r) => r.floor === floor && r.bookable).reduce((acc, r) => {
     const k = roomStatus(state, r.id).kind;
     acc[k] = (acc[k] || 0) + 1;
@@ -32,9 +59,9 @@ export default function Dashboard({ state, dispatch, floor, setFloor, selected, 
         </div>
         <div className="who">
           <span className="eyebrow">viewing as</span>
-          <div className="seg" role="tablist">
+          <div className="seg" role="group" aria-label="Viewing as">
             {Object.values(USERS).map((u) => (
-              <button key={u.id} className={state.user === u.id ? 'on' : ''} onClick={() => dispatch({ type: 'SET_USER', user: u.id })}>
+              <button key={u.id} className={state.user === u.id ? 'on' : ''} aria-pressed={state.user === u.id} onClick={() => dispatch({ type: 'SET_USER', user: u.id })}>
                 {u.name}
                 <small>{u.role}</small>
               </button>
@@ -50,9 +77,9 @@ export default function Dashboard({ state, dispatch, floor, setFloor, selected, 
         <section className="map-card">
           <div className="map-top">
             <p className="map-title">Nexus · Floor {floor}</p>
-            <div className="floors" role="tablist" aria-label="Floor">
+            <div className="floors" role="group" aria-label="Floor">
               {FLOORS.map((f) => (
-                <button key={f.n} className={floor === f.n ? 'on' : ''} onClick={() => setFloor(f.n)} aria-label={f.label}>
+                <button key={f.n} className={floor === f.n ? 'on' : ''} onClick={() => setFloor(f.n)} aria-label={f.label} aria-pressed={floor === f.n}>
                   {f.n}
                 </button>
               ))}
@@ -67,19 +94,25 @@ export default function Dashboard({ state, dispatch, floor, setFloor, selected, 
           </div>
         </section>
 
-        <aside className="side">
-          <nav className="tabs" role="tablist">
-            <button className={tab === 'assistant' ? 'on' : ''} onClick={() => setTab('assistant')}>
-              Assistant
-            </button>
-            <button className={tab === 'room' ? 'on' : ''} onClick={() => setTab('room')}>
-              Room
-            </button>
-            <button className={tab === 'bookings' ? 'on' : ''} onClick={() => setTab('bookings')}>
-              My bookings {warnings > 0 && <span className="dot">{warnings}</span>}
-            </button>
-          </nav>
-          <div className="side-body">
+        <aside className="side" ref={sideRef}>
+          <div className="tabs" role="tablist" aria-label="Side panel" onKeyDown={onTabKey}>
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                ref={(el) => { tabRefs.current[t.id] = el; }}
+                id={`tab-${t.id}`}
+                role="tab"
+                aria-selected={tab === t.id}
+                aria-controls="side-panel"
+                tabIndex={tab === t.id ? 0 : -1}
+                className={tab === t.id ? 'on' : ''}
+                onClick={() => setTab(t.id)}
+              >
+                {t.label} {t.id === 'bookings' && warnings > 0 && <span className="dot" aria-label={`${warnings} new`}>{warnings}</span>}
+              </button>
+            ))}
+          </div>
+          <div className="side-body" id="side-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
             {tab === 'assistant' && <Assistant state={state} dispatch={dispatch} onShow={show} onClaim={claim} />}
             {tab === 'room' && <RoomPanel state={state} roomId={selected} onClaim={claim} dispatch={dispatch} />}
             {tab === 'bookings' && <MyBookings state={state} dispatch={dispatch} onShow={show} />}

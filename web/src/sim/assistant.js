@@ -76,7 +76,7 @@ export function answer(state, raw) {
   const text = raw.toLowerCase().trim();
   const me = USERS[state.user].name;
   const mentioned = findMentionedRoom(text);
-  const asksAboutQuiet = /\b(quiet|silent|noisy|noise|loud|calm|sound)\b/.test(text);
+  const asksAboutQuiet = /\b(quiet(ly|er|est)?|silent(ly)?|noisy|noise|loud|calm(er)?|sound|peaceful)\b/.test(text);
 
   if (/\b(join|share|shared)\b/.test(text) && (asksAboutQuiet || /\bstudy\b/.test(text))) {
     const floor = text.match(/\bfloor\s*(\d)/)?.[1];
@@ -111,7 +111,7 @@ export function answer(state, raw) {
   }
 
   // Questions about a specific room
-  if (mentioned && (asksAboutQuiet || /\b(why|what|how|is|status|happening|going on|free|busy|marked|explain)\b/.test(text))) {
+  if (mentioned && (asksAboutQuiet || /\b(why|what|how|is|can|could|status|happening|going on|free|busy|available|marked|explain)\b/.test(text))) {
     const st = roomStatus(state, mentioned);
     const lines = explain(state, mentioned);
     if (asksAboutQuiet) lines.unshift(soundExplanation(st));
@@ -121,7 +121,9 @@ export function answer(state, raw) {
   }
 
   // Hanging out / open areas
-  if (/\b(hang out|chill|relax|coffee|eat|play|games?|social|talk)\b/.test(text)) {
+  // "a room to talk" or "study and play" is still a room request, not a hang-out question.
+  const wantsRoom = /\b(room|study|book|meet(ing)?|work)\b/.test(text);
+  if (/\b(hang out|chill|relax|coffee|eat|play|games?|social)\b/.test(text) && !wantsRoom) {
     const areas = openAreas(state);
     const lines = areas.map(({ r, st }) => `• ${roomTitle(r.id)}: ${st.count} people, ${st.vibe}`);
     return {
@@ -133,7 +135,7 @@ export function answer(state, raw) {
   // Finding a room
   if (/\b(room|place|space|spot|study|work|learn|meet|quiet|focus|free|book|need)\b/.test(text)) {
     const size = groupSize(text);
-    const quiet = asksAboutQuiet || /\b(focus|concentrate)\b/.test(text);
+    const quiet = asksAboutQuiet || /\b(focus|concentrate|focused)\b/.test(text);
     const floorMatch = text.match(/floor\s*(\d)/);
     const floor = floorMatch ? parseInt(floorMatch[1], 10) : null;
     const { free, ghosts } = findRooms(state, { size, floor, quiet });

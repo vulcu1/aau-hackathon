@@ -221,10 +221,18 @@ function jitterNoise(sensors) {
 
 // ---------- Reducer ----------
 
+// The demo day ends at 23:59. The clock stops there instead of rolling into tomorrow.
+export function endOfDay(t) {
+  const d = new Date(t);
+  d.setHours(23, 59, 0, 0);
+  return d.getTime();
+}
+
+// The room panel hides the message once the room's status moves on (see RoomPanel).
 function withClaimFeedback(state, roomId, text, ok, chat) {
   return {
     ...state,
-    claimFeedback: { roomId, text, ok },
+    claimFeedback: { roomId, text, ok, kind: roomStatus(state, roomId).kind },
     messages: chat ? [...state.messages, { from: 'assistant', text }] : state.messages,
   };
 }
@@ -242,11 +250,15 @@ export function reducer(state, action) {
   switch (action.type) {
     case 'TICK': {
       if (!state.running) return state;
-      const now = state.now + action.realMs * state.speed;
-      return applyRules({ ...state, now, sensors: jitterNoise(state.sensors) });
+      const end = endOfDay(state.now);
+      const now = Math.min(state.now + action.realMs * state.speed, end);
+      return applyRules({ ...state, now, running: now < end, sensors: jitterNoise(state.sensors) });
     }
-    case 'JUMP':
-      return applyRules({ ...state, now: state.now + action.minutes * MIN });
+    case 'JUMP': {
+      const end = endOfDay(state.now);
+      const now = Math.min(state.now + action.minutes * MIN, end);
+      return applyRules({ ...state, now, running: state.running && now < end });
+    }
     case 'SET_RUNNING':
       return { ...state, running: action.running };
     case 'SET_SPEED':
@@ -398,7 +410,8 @@ export function reducer(state, action) {
     case 'CLAIM_FEEDBACK':
       return withClaimFeedback(state, action.roomId, action.text, false, action.chat);
     case 'RESET':
-      return { ...action.initial, board: state.board, lostItems: [...state.lostItems.filter((item) => item.source === 'report'), ...action.initial.lostItems] };
+      // Keep who is signed in; only the simulated building goes back to 14:05.
+      return { ...action.initial, user: state.user, board: state.board, lostItems: [...state.lostItems.filter((item) => item.source === 'report'), ...action.initial.lostItems] };
 
     default:
       return state;

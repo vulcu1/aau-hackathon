@@ -12,6 +12,13 @@ const FLOOR_FILTERS = [
 const REPORT_ROOMS = ROOMS.filter((r) => r.clickable).sort((a, b) => a.floor - b.floor || roomTitle(a.id).localeCompare(roomTitle(b.id)));
 const FLOOR_OF = Object.fromEntries(ROOMS.map((r) => [r.id, r.floor]));
 
+// Reports saved in this browser on earlier days keep their date.
+function foundWhen(t, now) {
+  const day = (x) => new Date(x).toDateString();
+  if (day(t) === day(now)) return fmt(t);
+  return `${new Date(t).toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit' })} ${fmt(t)}`;
+}
+
 function ReportForm({ state, dispatch }) {
   const [roomId, setRoomId] = useState('');
   const [item, setItem] = useState('');
@@ -89,7 +96,7 @@ export default function LostFound({ state, dispatch, onShow }) {
         <h1 className="page-title">
           Lost &amp; found<em>.</em>
         </h1>
-        <p className="lede">Everything people have handed in at Nexus today. Search for your item, or report something you found.</p>
+        <p className="lede">Everything people have handed in at Nexus. Search for your item, or report something you found.</p>
       </header>
 
       {notices.length > 0 && (
@@ -147,7 +154,7 @@ export default function LostFound({ state, dispatch, onShow }) {
                     <p><span className="muted">Pick up:</span> {l.where}</p>
                   </div>
                   <div className="lf-item-side">
-                    <time>{fmt(l.foundAt)}</time>
+                    <time dateTime={new Date(l.foundAt).toISOString()}>{foundWhen(l.foundAt, state.now)}</time>
                     <span className={`tag ${l.source === 'report' ? 'tag-report' : ''}`}>{l.source === 'report' ? 'reported' : 'sample'}</span>
                     <button className="btn small ghost" onClick={() => onShow(l.roomId)}>Show on map</button>
                   </div>

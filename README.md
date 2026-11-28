@@ -40,7 +40,7 @@ npm ci
 npm run dev
 ```
 
-Ask “Is O.1.09 free for a study session?” Pause the simulation and use **+5 min** twice from its seeded **14:05** start to show the **14:10** warning and **14:15** release. Switch to **Group 7** to see the reminder, or reset and use **3 people enter O.1.09** during the grace period to show automatic check-in. The web thresholds are **10 simulated minutes** empty and **5 simulated minutes** of grace.
+Ask “Is O.1.09 free for a study session?” The browser clock starts paused at its seeded **14:05** start. Use **+5 min** twice to show the **14:10** warning and **14:15** release. Switch to **Group 7** to see the reminder, or reset and use **3 people enter O.1.09** during the grace period to show automatic check-in. The web thresholds are **10 simulated minutes** empty and **5 simulated minutes** of grace.
 
 To use the board, send `w` in Velxio Serial and enter its pairing code in the app’s demo controls. Ask “Is O.1.09 free?” or open the room on the map. The app waits for the board’s claim decision. If board status becomes unavailable, the app pauses claims for O.1.09. [Connected rehearsal](web/README.md#connected-xiao-demo)
 

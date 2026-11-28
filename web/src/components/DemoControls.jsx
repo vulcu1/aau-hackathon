@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { ROOM_BY_ID, roomCode, fmt, vibe } from '../sim/engine.js';
 import { createInitialState, LIVE_ROOM } from '../sim/seed.js';
 
-export default function DemoControls({ state, dispatch, selected, onPairBoard }) {
+// roomControls: show the sensor buttons for the room selected on the map (off on pages without the map).
+export default function DemoControls({ state, dispatch, selected, onPairBoard, roomControls = true }) {
   const [open, setOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 800);
   const [code, setCode] = useState('');
   const room = selected ? ROOM_BY_ID[selected] : null;
@@ -29,6 +30,7 @@ export default function DemoControls({ state, dispatch, selected, onPairBoard })
           <button className="btn small" onClick={() => dispatch({ type: 'JUMP', minutes: 5 })}>
             +5 min
           </button>
+          {roomControls && (<>
           <span className="sep" />
           {boardControlsRoom ? (
             <span className="hint">Use Velxio Serial to replay O.1.09.</span>
@@ -50,6 +52,7 @@ export default function DemoControls({ state, dispatch, selected, onPairBoard })
               {vibe(s.noise) === 'quiet' ? 'Simulate conversation' : 'Simulate quiet'}
             </button>
           )}
+          </>)}
           <span className="sep" />
           <button className="btn small" onClick={() => dispatch({ type: 'RESET', initial: createInitialState() })}>
             {state.board ? 'Reset simulated rooms' : 'Reset demo'}
