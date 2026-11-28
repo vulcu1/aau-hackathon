@@ -6,6 +6,8 @@ AAU AI Hackathon, Universität Klagenfurt, 27–29 November 2026. [Event announc
 
 Lena needs a place to study at **Nexus**. In the demo, **O.1.09** is a meeting room reserved by **Group 7**, but the room is empty. Mira explains the booking, gives Group 7 time to respond, and lets Lena claim the room if the reservation is released and the room stays empty. [Demo room data](building/README.md)
 
+The [demo runbook](docs/demo-runbook.md) has the presentation script, rehearsal steps, and fallbacks.
+
 ## Run the board demo
 
 Use the **Seeed Studio XIAO ESP32-S3 Sense** in Velxio, the simulator approved for this project. The repository contains the Nexus booking firmware and its repeatable serial demo. A separate handoff, **AskTheRoom-Velxio.zip**, contains the earlier verified serial sketch. [Firmware setup and demo scenarios](firmware/README.md), [Velxio editor](https://velxio.dev/editor/)
