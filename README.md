@@ -8,14 +8,14 @@ Lena needs a place to study at **Nexus**. In the demo, **O.1.09** is a meeting r
 
 ## Run the board demo
 
-Use the **Seeed Studio XIAO ESP32-S3 Sense** in Velxio, the simulator approved for this project. The Arduino sketch `AskTheRoom.ino` and walkthrough `Velxio-demo.md` are in the team's separate **AskTheRoom-Velxio.zip** handoff. [Velxio editor](https://velxio.dev/editor/), [Sense board reference](https://velxio.dev/docs/boards/reference/xiao-esp32s3-sense/)
+Use the **Seeed Studio XIAO ESP32-S3 Sense** in Velxio, the simulator approved for this project. The repository contains the Nexus booking firmware and its repeatable serial demo. A separate handoff, **AskTheRoom-Velxio.zip**, contains the earlier verified serial sketch. [Firmware setup and demo scenarios](firmware/README.md), [Velxio editor](https://velxio.dev/editor/)
 
-1. Add **XIAO ESP32S3 Sense**, choose **Arduino C++**, paste the sketch, and run it. Open **Serial**.
+1. Add **XIAO ESP32S3 Sense**, choose **Arduino C++**, and load `AskTheRoom.ino` and `RoomLogic.h`. Run the sketch and open **Serial** at **115200**.
 2. Send `r` to reset and `q` to query O.1.09. The board reports that the room is empty and reserved.
 3. Let the room stay empty. After **10 demo seconds** the board prints a reminder for Group 7. After **5 more seconds** it releases the reservation. Send `c` to claim the room as Lena.
 4. Reset, wait for the reminder, and send `p` before the grace period expires to simulate an arrival. Try `c` and show that Group 7 keeps the booking. Use `k` for manual confirmation and `e` to simulate an empty room.
 
-The handoff records successful compilation and the no-show and arrival replays on 28 November 2026. The emulated board runs the timers, booking decisions, and claim validation. The calendar, occupancy inputs, and reminder delivery are simulated. The reminder is visible in Serial. The optional door LED circuit still needs verification.
+The board runs all booking decisions in this demo. Serial mode uses simulated occupancy and prints the reminder and claim result. The experimental camera mode verified release with a stable reference scene and protection when the feed stopped during grace. A controlled seated-person test is pending. [Firmware rehearsal and verification](firmware/README.md)
 
 ### Check camera input
 
@@ -48,12 +48,13 @@ For the browser demonstration, use the Room panel and its current status when cl
 | --- | --- |
 | [`building/`](building/) | Nexus floor plans and matching JSON and CSV room data. Room classifications and some booking permissions are team estimates. |
 | [`docs/`](docs/) | Pitch research and the hackathon ideas comparison. |
+| [`firmware/AskTheRoom/`](firmware/AskTheRoom/) | Nexus O.1.09 booking rules, serial demo, and experimental camera input. |
 | [`firmware/CameraProbe/`](firmware/CameraProbe/) | Standalone Sense camera diagnostic. |
 | `web` branch | Browser prototype under `web/`. |
 | Team Velxio handoff | Arduino firmware and serial demo walkthrough. |
 
 ## Planned work
 
-Feed stable camera-derived occupancy into the Sense firmware, and verify the empty-room release and arrival protection paths in Velxio. Missing or stale readings should preserve an existing reservation and block new claims until availability is known. Process images on the board and expose only room status or derived occupancy metadata.
+Rehearse a stationary arrival in the controlled Nexus demo scene. Test on-device person detection before relying on camera occupancy for real bookings. The booking rules preserve an existing reservation and block new claims when camera evidence is unknown or stale.
 
 For a connected demo, show the board-backed O.1.09 state in the web assistant and enforce availability when a claim is submitted. Backend and MQTT integration, live reminders, and the door display are planned. Microphone-based recommendations, microSD logging, and lost-item detection are optional extensions.
