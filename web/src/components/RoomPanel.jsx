@@ -85,7 +85,7 @@ export default function RoomPanel({ state, roomId, onClaim, dispatch }) {
         <div>
           <p className="eyebrow">
             floor {room.floor} · {TYPE_LABEL[room.type] || room.type}
-            {roomId === LIVE_ROOM && <span className="live-chip">{st.board ? st.snapshot ? 'XIAO board' : 'Board offline' : 'Simulated'}</span>}
+            {roomId === LIVE_ROOM && <span className="live-chip">{st.manual ? 'Serial snapshot' : st.board ? st.snapshot ? 'XIAO board' : 'Board offline' : 'Simulated'}</span>}
           </p>
           <h2>{roomTitle(roomId)}</h2>
         </div>

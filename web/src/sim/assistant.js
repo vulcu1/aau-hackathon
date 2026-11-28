@@ -52,7 +52,7 @@ function findRooms(state, { size, floor, quiet }) {
     .filter(({ r }) => (floor != null ? r.floor === floor : true));
 
   const free = candidates
-    .filter(({ st }) => st.kind === 'free')
+    .filter(({ st }) => st.kind === 'free' && !st.manual)
     .sort((a, b) => {
       if (quiet && quietPriority(a.st) !== quietPriority(b.st)) return quietPriority(a.st) - quietPriority(b.st);
       // Prefer rooms that stay free longer, then smaller rooms that still fit (leave big rooms for groups).

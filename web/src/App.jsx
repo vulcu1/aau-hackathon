@@ -99,9 +99,18 @@ export default function App() {
     setPairing(code ? { code, session } : null);
   };
 
+  const importBoardStatus = (serialSnapshot) => {
+    nextSession.current += 1;
+    dispatch({ type: 'BOARD_MODE', session: nextSession.current, serialSnapshot });
+    setPairing(null);
+    show(LIVE_ROOM);
+  };
+
   const claim = (roomId, chat = false) => {
     if (roomId !== LIVE_ROOM || !state.board) {
       dispatch({ type: 'BOOK', roomId, minutes: 60, chat });
+    } else if (state.board.manual) {
+      dispatch({ type: 'CLAIM_FEEDBACK', roomId, chat, text: 'Send cq in Velxio Serial to attempt the claim and import the result.' });
     } else if (state.user === 'lena') {
       claimOnBoard(state.board.session, chat);
     } else {
@@ -138,7 +147,7 @@ export default function App() {
       )}
 
       {(path === '/map' || path === '/lost-found') && (
-        <DemoControls state={state} dispatch={dispatch} selected={selected} onPairBoard={pairBoard} roomControls={path === '/map'} />
+        <DemoControls state={state} dispatch={dispatch} selected={selected} onPairBoard={pairBoard} onImportBoard={importBoardStatus} roomControls={path === '/map'} />
       )}
     </div>
   );

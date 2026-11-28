@@ -1,15 +1,32 @@
 import { useState } from 'react';
 import { ROOM_BY_ID, roomCode, fmt, vibe } from '../sim/engine.js';
 import { createInitialState, LIVE_ROOM } from '../sim/seed.js';
+import { parseSerialSnapshot } from '../board/serial.js';
 
 // roomControls: show the sensor buttons for the room selected on the map (off on pages without the map).
-export default function DemoControls({ state, dispatch, selected, onPairBoard, roomControls = true }) {
+export default function DemoControls({ state, dispatch, selected, onPairBoard, onImportBoard, roomControls = true }) {
   const [open, setOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 800);
   const [code, setCode] = useState('');
+  const [importOpen, setImportOpen] = useState(false);
+  const [serialText, setSerialText] = useState('');
+  const [importError, setImportError] = useState(false);
   const room = selected ? ROOM_BY_ID[selected] : null;
   const canSense = room && (room.bookable || room.use === 'open_area');
   const boardControlsRoom = state.board && selected === LIVE_ROOM;
   const s = selected ? state.sensors[selected] : null;
+
+  const importStatus = (event) => {
+    event.preventDefault();
+    const snapshot = parseSerialSnapshot(serialText);
+    if (!snapshot) {
+      setImportError(true);
+      return;
+    }
+    onImportBoard(snapshot);
+    setSerialText('');
+    setImportError(false);
+    setImportOpen(false);
+  };
 
   return (
     <div className={`demo ${open ? 'open' : ''}`}>
@@ -60,7 +77,8 @@ export default function DemoControls({ state, dispatch, selected, onPairBoard, r
           <span className="sep" />
           {state.board ? (
             <>
-              <span className="hint" role="status">{state.board.error || (state.board.snapshot ? 'XIAO connected' : 'Waiting for XIAO')}</span>
+              <span className="hint" role="status">{state.board.manual ? 'Serial snapshot imported' :
+                state.board.error || (state.board.snapshot ? 'XIAO connected' : 'Waiting for XIAO')}</span>
               <button className="btn small" onClick={() => onPairBoard(null)}>Use browser simulation</button>
             </>
           ) : (
@@ -71,6 +89,19 @@ export default function DemoControls({ state, dispatch, selected, onPairBoard, r
             }}>
               <input aria-label="XIAO pairing code" placeholder="XIAO pairing code" value={code} onChange={(event) => setCode(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} />
               <button className="btn small" disabled={!/^[0-9a-f]{32}$/i.test(code.trim())}>Connect XIAO</button>
+            </form>
+          )}
+          <button className="btn small" aria-expanded={importOpen} aria-controls="serial-import" onClick={() => setImportOpen(!importOpen)}>
+            Import board status
+          </button>
+          {importOpen && (
+            <form id="serial-import" className="serial-import" onSubmit={importStatus}>
+              <label htmlFor="serial-status">Velxio Serial status</label>
+              <p>Send <code>q</code> in Velxio and paste the latest line for Nexus O.1.09.</p>
+              <textarea id="serial-status" rows={2} value={serialText} required spellCheck={false}
+                onChange={(event) => { setSerialText(event.target.value); setImportError(false); }} />
+              {importError && <p role="alert">No valid O.1.09 status found. Send q and copy the line starting with Nexus O.1.09.</p>}
+              <button className="btn small" type="submit">Import snapshot</button>
             </form>
           )}
         </div>

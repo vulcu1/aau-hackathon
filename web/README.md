@@ -93,6 +93,12 @@ The connected demo passed in Edge and Velxio on 28 November 2026 with simulated 
 
 Run `npm test` for stale and duplicate claims, board status, and disconnected behavior.
 
+## Import a Velxio Serial snapshot
+
+In **Find a room → demo controls**, choose **Import board status**. Send `q` in Velxio, copy the latest line beginning with `Nexus O.1.09`, paste it and choose **Import snapshot**. Mira shows the imported booking and occupancy on the map and in the room panel. A new reading requires a new import.
+
+Send `cq` in Velxio to attempt a claim and print the result, then import the new line. The XIAO makes the claim decision. The Serial snapshot carries booking and occupancy. For the quiet-study demo, switch to **Use browser simulation**. Live pairing remains available through **Connect XIAO**.
+
 ## Quiet meter and lost & found
 
 - **Quiet meter.** In a paired run, send `s` in Velxio Serial, then open **Room** for O.1.09 or ask Mira “How quiet is O.1.09?” Mira displays the board’s relative sound level and labels it quiet, conversation level, or loud. Other rooms use simulated noise. [Firmware quiet meter](../firmware/README.md#try-the-quiet-meter)

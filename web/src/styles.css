@@ -213,6 +213,10 @@ h1 em { font-style: normal; color: var(--red); }
 .board-pair { display: flex; align-items: center; gap: 6px; }
 .board-pair input { width: 150px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: 12px; -webkit-text-security: disc; }
 .board-pair .btn:disabled { cursor: default; opacity: .55; }
+.serial-import { display: grid; flex: 1 0 100%; gap: 6px; min-width: 0; padding: 8px 12px 12px; }
+.serial-import textarea { width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.serial-import .btn { justify-self: start; }
+.demo-body:has(.serial-import) { border-radius: 16px; }
 
 /* ---------- Keyboard focus ---------- */
 button:focus-visible, select:focus-visible { outline: 3px solid #3fa7e6; outline-offset: 2px; }

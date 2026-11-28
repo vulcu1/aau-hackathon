@@ -145,7 +145,7 @@ export default function FloorMap({ state, floor, selected, onSelect }) {
               <g className="live-badge" transform={`translate(${box.x + 14} ${box.y + 16})${compact ? ' scale(1.7)' : ''}`}>
                 <rect x="0" y="0" width="128" height="26" rx="13" />
                 <circle cx="15" cy="13" r="5" />
-                <text x="27" y="14" dominantBaseline="middle">XIAO BOARD</text>
+                <text x="27" y="14" dominantBaseline="middle">{st.manual ? 'XIAO SERIAL' : 'XIAO BOARD'}</text>
               </g>
             )}
           </g>
