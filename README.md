@@ -4,7 +4,7 @@
 
 AAU AI Hackathon, Universität Klagenfurt, 27–29 November 2026. [Event announcement](https://www.aau.at/en/blog/erster-aau-ki-hackathon-findet-von-27-bis-29-november-an-der-universitaet-klagenfurt-statt/)
 
-Lena needs a place to study. The calendar shows that **O.1.09**, the meeting room on floor 1 of the Servicebau, is reserved by **Group 7**, but the room is empty. Ask the Room explains the booking, gives Group 7 time to respond, and lets Lena claim the room if the reservation is released and the room stays empty.
+Lena needs a place to study at **Nexus**. In the demo, **O.1.09** is a meeting room reserved by **Group 7**, but the room is empty. Ask the Room explains the booking, gives Group 7 time to respond, and lets Lena claim the room if the reservation is released and the room stays empty. [Demo room data](building/README.md)
 
 ## Run the board demo
 
@@ -29,7 +29,7 @@ Live frame capture was verified in Velxio on 28 November 2026. The Serial log sh
 
 ## Run the web prototype
 
-The separate `web` branch has a React/Vite floor map for Servicebau floors 0–2, a rule-based assistant, room details, and a Group 7 booking view. All data is simulated in the browser, including the room marked **LIVE SENSOR**. [Web branch and setup](https://github.com/vulcu1/aau-hackathon/tree/web/web)
+The separate `web` branch has a React/Vite map based on the Nexus floor plans, a rule-based assistant, room details, and a Group 7 booking view. Bookings and sensor readings are simulated in the browser, including those for the room marked **LIVE SENSOR**. [Web branch and setup](https://github.com/vulcu1/aau-hackathon/tree/web/web)
 
 Run these commands from the `web` directory on that branch.
 
@@ -46,7 +46,7 @@ For the browser demonstration, use the Room panel and its current status when cl
 
 | Location | Contents |
 | --- | --- |
-| [`building/`](building/) | Floor plans, the canonical room data in JSON, and a matching CSV room list. Some classifications and booking permissions are team estimates. |
+| [`building/`](building/) | Nexus floor plans and matching JSON and CSV room data. Room classifications and some booking permissions are team estimates. |
 | [`docs/`](docs/) | Pitch research and the hackathon ideas comparison. |
 | [`firmware/CameraProbe/`](firmware/CameraProbe/) | Standalone Sense camera diagnostic. |
 | `web` branch | Browser prototype under `web/`. |

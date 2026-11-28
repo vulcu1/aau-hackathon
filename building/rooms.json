@@ -1,6 +1,6 @@
 {
-  "building": "Servicebau (O), Universität Klagenfurt",
-  "source": "Simplified from https://campusplan.aau.at/ (floors 0-2). Room types sorted by our team; 'assumed' means not confirmed.",
+  "building": "Nexus",
+  "source": "Nexus floor plans and listed room IDs from the AAU campus plan (https://campusplan.aau.at/). Room classifications and booking permissions include team estimates for the simulation.",
   "floors": [
     {
       "floor": 0,
@@ -288,7 +288,7 @@
           "bookable": true,
           "clickable": true,
           "confidence": "medium",
-          "notes": "Big meeting room (Sitzungszimmer Servicebau). We assume it can be booked."
+          "notes": "Large meeting room used in the Nexus ghost-booking demo."
         },
         {
           "id": "O.1.10",
