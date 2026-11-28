@@ -6,6 +6,7 @@
 #include <freertos/task.h>
 #include <jpeg_decoder.h>
 
+#include "BoardLink.h"
 #include "RoomLogic.h"
 
 using nexus::Booking;
@@ -31,6 +32,7 @@ EmptyRoomReference emptyReference;
 StableOccupancy cameraOccupancy;
 Occupancy serialOccupancy = Occupancy::Empty;
 Occupancy lastReported = Occupancy::Unknown;
+mira::BoardLink boardLink;
 
 QueueHandle_t cameraSamples = nullptr;
 TaskHandle_t cameraTask = nullptr;
@@ -236,6 +238,7 @@ void printHelp() {
   Serial.println("r reset | q query | c Lena claims | k Group 7 confirms | x Group 7 releases");
   Serial.println("m serial input | e empty | p occupied | u unknown");
   Serial.println("a camera input | b capture an empty-room reference | h help");
+  Serial.println("w pair with Mira over Wi-Fi (demo broker)");
 }
 
 void handleCommand(char command) {
@@ -304,6 +307,9 @@ void handleCommand(char command) {
     case 'h':
       printHelp();
       break;
+    case 'w':
+      boardLink.begin();
+      break;
     case '\r':
     case '\n':
     case ' ':
@@ -325,6 +331,7 @@ void loop() {
   if (Serial.available() > 0) {
     handleCommand(static_cast<char>(Serial.read()));
   }
-  refreshBooking();
+  const Occupancy reading = refreshBooking();
+  boardLink.poll(booking, reading, cameraEnabled.load());
   delay(10);
 }

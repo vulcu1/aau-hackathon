@@ -9,7 +9,7 @@ const SUGGESTIONS = [
   'Where can we hang out?',
 ];
 
-export default function Assistant({ state, dispatch, onShow }) {
+export default function Assistant({ state, dispatch, onShow, onClaim }) {
   const [input, setInput] = useState('');
   const listRef = useRef(null);
   const me = USERS[state.user];
@@ -34,8 +34,8 @@ export default function Assistant({ state, dispatch, onShow }) {
 
   const act = (a) => {
     if (a.type === 'claim') {
-      dispatch({ type: 'BOOK', roomId: a.roomId, minutes: 60 });
-      dispatch({ type: 'ADD_MESSAGES', messages: [{ from: 'assistant', text: `Done. ${a.label.replace('Claim ', '')} is yours for the next hour, ${me.name}. The door display shows it as booked now.` }] });
+      onClaim(a.roomId, true);
+      return;
     }
     onShow(a.roomId);
   };

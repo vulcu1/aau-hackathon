@@ -2,7 +2,7 @@
 
 React (Vite) website for the Smart Campus Room Assistant. It shows Nexus (floors 0–2) with simulated room status, a chat assistant, room details and booker notifications.
 
-Right now everything runs **in the browser with simulated data**, so it works without the board or a backend. Later, the simulation is replaced by data from the backend (see "Connecting the backend").
+Mira starts with simulated data. Pair a XIAO to make the board control **O.1.09** while the other rooms continue to use demo data.
 
 ## Run it
 
@@ -26,7 +26,7 @@ Open the link it prints (usually http://localhost:5173).
 
 ## The demo story (built into the seed data)
 
-At 14:05, **O.1.09** (big meeting room, the "LIVE SENSOR" room) is booked by **Group 7** from 14:00 but nobody is there.
+At 14:05, **O.1.09** is booked by **Group 7** from 14:00 and the room is empty.
 
 1. 14:10: still empty for 10 min → **ghost booking**, Group 7 gets "Are you still coming?"
 2. 14:15: no reply → **room released**.
@@ -61,15 +61,16 @@ web/
 
 If you change the rooms in `../building/rooms.json`, copy it into `src/data/rooms.json` again. (It's copied, not imported from the parent folder, so Vercel can build `web/` on its own.)
 
-## Connecting the backend (next step)
+## Connected XIAO demo
 
-The whole app reads one `state` object: `sensors`, `bookings`, `events`, `lostItems`, `now`. To go live:
+1. Run the current [booking firmware](../firmware/README.md) on **XIAO ESP32S3 Sense** in Velxio. In Serial, send `w`. Wait for **Mira board link ready** and copy the pairing code printed in the same console.
+2. Open the Vite app over localhost or HTTPS. In **demo controls**, paste the code into **XIAO pairing code** and select **Connect XIAO**. Wait for **XIAO connected**.
+3. Send `r` in Serial to start Group 7’s reservation. Ask “Is O.1.09 free?” in Mira or open **Room**. If nobody comes, the board releases the room after 10 demo seconds plus five seconds of grace. Select **Claim as Lena** in Room or use the assistant’s claim action.
+4. Replay with `r` and send `p` during the five-second grace period. Mira should show Group 7’s confirmed booking and no new offer to claim. A previously displayed claim action still requires a board decision. Use `u` to simulate an uncertain reading. The web clock and arrival buttons control browser simulation only.
 
-1. The backend exposes that state, for example `GET /api/state`, and actions like `POST /api/book`, `POST /api/confirm`, `POST /api/release`.
-2. In `App.jsx`, replace the local `useReducer` + timer with polling `/api/state` every 1–2 seconds and sending the actions to the API.
-3. The board sends its readings to the backend, for example `POST /api/sensor` with
-   `{ "room": "O.1.09", "present": false, "count": 0, "noise_db": 31, "confidence": 0.94 }`.
-4. Move the rules from `engine.js` to the backend, so the board's door display and the website always agree.
+The pairing lasts for the current board run. This demo uses a public MQTT broker and sends fictional booking state and coarse occupancy only. When the board stops responding, Mira marks availability unknown and pauses claims. **Use browser simulation** in demo controls switches back explicitly. [EMQX public broker](https://www.emqx.com/en/mqtt/public-mqtt5-broker)
+
+Run `npm test` for stale and duplicate claims, board status, and disconnected behavior.
 
 ## Swapping in an LLM (optional)
 
@@ -83,4 +84,4 @@ Import the repo in Vercel, set **Root Directory** to `web`. Framework preset: Vi
 
 - The Nexus floor plans are simplified from the AAU campus plan. [Nexus floor plans and room data](../building/README.md)
 - Seat numbers are estimated from room size.
-- All bookings, people counts and noise levels are simulated until the board and backend are connected.
+- The calendar, identities, people counts, noise and lost-item data in the demo are fictional. The paired room uses the board’s booking state and occupancy result.

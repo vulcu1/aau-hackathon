@@ -1,6 +1,7 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { reducer, USERS, ROOM_BY_ID, ROOMS, roomStatus, fmt } from './sim/engine.js';
 import { createInitialState, LIVE_ROOM } from './sim/seed.js';
+import { useBoardLink } from './board/useBoardLink.js';
 import FloorMap from './components/FloorMap.jsx';
 import Legend from './components/Legend.jsx';
 import RoomPanel from './components/RoomPanel.jsx';
@@ -19,6 +20,9 @@ export default function App() {
   const [floor, setFloor] = useState(1);
   const [selected, setSelected] = useState(LIVE_ROOM);
   const [tab, setTab] = useState('assistant');
+  const [pairing, setPairing] = useState(null);
+  const nextSession = useRef(0);
+  const claimOnBoard = useBoardLink(pairing, dispatch);
 
   useEffect(() => {
     const id = setInterval(() => dispatch({ type: 'TICK', realMs: 1000 }), 1000);
@@ -32,8 +36,26 @@ export default function App() {
     setTab('room');
   };
 
+  const pairBoard = (code) => {
+    nextSession.current += 1;
+    const session = code ? nextSession.current : null;
+    dispatch({ type: 'BOARD_MODE', session });
+    setPairing(code ? { code, session } : null);
+  };
+
+  const claim = (roomId, chat = false) => {
+    if (roomId !== LIVE_ROOM || !state.board) {
+      dispatch({ type: 'BOOK', roomId, minutes: 60, chat });
+    } else if (state.user === 'lena') {
+      claimOnBoard(state.board.session, chat);
+    } else {
+      dispatch({ type: 'CLAIM_FEEDBACK', roomId, chat, text: 'Switch to Lena to claim O.1.09 in the board demo.' });
+    }
+  };
+
   const me = USERS[state.user];
-  const myWarnings = state.bookings.filter((b) => b.by === me.name && b.status === 'warned').length;
+  const myWarnings = state.bookings.filter((b) => b.by === me.name && b.status === 'warned' && (!state.board || b.roomId !== LIVE_ROOM)).length
+    + Number(state.user === 'group7' && state.board?.snapshot?.booking === 'grace');
 
   const counts = ROOMS.filter((r) => r.floor === floor && r.bookable).reduce((acc, r) => {
     const k = roomStatus(state, r.id).kind;
@@ -103,18 +125,18 @@ export default function App() {
             </button>
           </nav>
           <div className="side-body">
-            {tab === 'assistant' && <Assistant state={state} dispatch={dispatch} onShow={show} />}
-            {tab === 'room' && <RoomPanel state={state} roomId={selected} dispatch={dispatch} />}
+            {tab === 'assistant' && <Assistant state={state} dispatch={dispatch} onShow={show} onClaim={claim} />}
+            {tab === 'room' && <RoomPanel state={state} roomId={selected} onClaim={claim} />}
             {tab === 'bookings' && <MyBookings state={state} dispatch={dispatch} onShow={show} />}
           </div>
         </aside>
       </main>
 
       <footer className="foot">
-        Nexus floor plans are simplified from the AAU campus plan. Bookings and sensor values are simulated.
+        Nexus floor plans are simplified from the AAU campus plan. {state.board ? 'The XIAO controls O.1.09. Other rooms use demo data.' : 'Bookings and sensor values are simulated.'}
       </footer>
 
-      <DemoControls state={state} dispatch={dispatch} selected={selected} />
+      <DemoControls state={state} dispatch={dispatch} selected={selected} onPairBoard={pairBoard} />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 // (get_room_status, explain, find_rooms, claim_room), see web/README.md.
 
 import { ROOMS, ROOM_BY_ID, roomStatus, explain, roomCode, roomTitle, fmt, USERS } from './engine.js';
+import { canOfferClaim } from '../board/status.js';
 
 const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 
@@ -35,6 +36,7 @@ function findMentionedRoom(text) {
 }
 
 function freeUntil(st) {
+  if (st.board) return 'available now';
   return st.next ? `free until ${fmt(st.next.start)}` : 'free for the rest of the day';
 }
 
@@ -84,7 +86,7 @@ export function answer(state, raw) {
     const st = roomStatus(state, mentioned);
     const lines = explain(state, mentioned);
     const actions = [{ type: 'show', roomId: mentioned, label: `Show ${roomCode(mentioned)}` }];
-    if (st.kind === 'free' && ROOM_BY_ID[mentioned].bookable) actions.unshift({ type: 'claim', roomId: mentioned, label: `Claim ${roomCode(mentioned)}` });
+    if (canOfferClaim(state, st) && ROOM_BY_ID[mentioned].bookable) actions.unshift({ type: 'claim', roomId: mentioned, label: `Claim ${roomCode(mentioned)}` });
     return { text: `${roomTitle(mentioned)}:\n${lines.join(' ')}`, actions };
   }
 
@@ -117,16 +119,15 @@ export function answer(state, raw) {
       parts.push(
         `${roomTitle(best.r.id)} (floor ${best.r.floor}) is ${freeUntil(best.st)}. About ${best.r.seats} seats${size ? `, fits ${size}` : ''}. Nobody is inside right now.`
       );
-      if (quiet) parts.push('Sensors read about 31 dB, so it is quiet.');
-      actions.push({ type: 'claim', roomId: best.r.id, label: `Claim ${roomCode(best.r.id)}` });
+      if (quiet && !best.st.board) parts.push('Simulated noise is about 31 dB.');
+      if (canOfferClaim(state, best.st)) actions.push({ type: 'claim', roomId: best.r.id, label: `Claim ${roomCode(best.r.id)}` });
       actions.push({ type: 'show', roomId: best.r.id, label: 'Show on map' });
       if (free[1]) parts.push(`Alternative: ${roomTitle(free[1].r.id)}, ${freeUntil(free[1].st)}.`);
     }
     if (ghosts.length) {
       const g = ghosts[0];
-      parts.push(
-        `Also: ${roomTitle(g.r.id)} is booked by ${g.st.booking.by}, but nobody has been there for ${g.st.emptyMin} min. Probably a ghost booking. If they don't reply, it's released at ${fmt(g.st.releaseAt)}.`
-      );
+      parts.push(g.st.board ? `${roomTitle(g.r.id)}. ${explain(state, g.r.id).join(' ')}` :
+        `Also: ${roomTitle(g.r.id)} is booked by ${g.st.booking.by}, but nobody has been there for ${g.st.emptyMin} min. Probably a ghost booking. If they don't reply, it's released at ${fmt(g.st.releaseAt)}.`);
       actions.push({ type: 'show', roomId: g.r.id, label: `Show ${roomCode(g.r.id)}` });
     }
     return { text: parts.join('\n\n'), actions };

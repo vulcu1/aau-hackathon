@@ -10,7 +10,7 @@ Lena needs a place to study at **Nexus**. In the demo, **O.1.09** is a meeting r
 
 Use the **Seeed Studio XIAO ESP32-S3 Sense** in Velxio, the simulator approved for this project. The repository contains the Nexus booking firmware and its repeatable serial demo. A separate handoff, **AskTheRoom-Velxio.zip**, contains the earlier verified serial sketch. [Firmware setup and demo scenarios](firmware/README.md), [Velxio editor](https://velxio.dev/editor/)
 
-1. Add **XIAO ESP32S3 Sense**, choose **Arduino C++**, and load `AskTheRoom.ino` and `RoomLogic.h`. Run the sketch and open **Serial** at **115200**.
+1. Add **XIAO ESP32S3 Sense**, choose **Arduino C++**, and load `AskTheRoom.ino`, `RoomLogic.h`, and `BoardLink.h`. Run the sketch and open **Serial** at **115200**.
 2. Send `r` to reset and `q` to query O.1.09. The board reports that the room is empty and reserved.
 3. Let the room stay empty. After **10 demo seconds** the board prints a reminder for Group 7. After **5 more seconds** it releases the reservation. Send `c` to claim the room as Lena.
 4. Reset, wait for the reminder, and send `p` before the grace period expires to simulate an arrival. Try `c` and show that Group 7 keeps the booking. Use `k` for manual confirmation and `e` to simulate an empty room.
@@ -29,7 +29,7 @@ Live frame capture was verified in Velxio on 28 November 2026. The Serial log sh
 
 ## Run the web prototype
 
-The `web/` directory contains a React/Vite map based on the Nexus floor plans, a rule-based assistant, room details, and a Group 7 booking view. Bookings and sensor readings are simulated in the browser, including those for the room marked **LIVE SENSOR**. [Web setup](web/README.md)
+The `web/` directory contains a React/Vite map based on the Nexus floor plans, a rule-based assistant, room details, and a Group 7 booking view. It starts in browser simulation mode. Pair the XIAO to use its booking state and claim decisions for **O.1.09**. [Web setup](web/README.md)
 
 Run these commands from the `web/` directory.
 
@@ -40,7 +40,7 @@ npm run dev
 
 Ask “Is O.1.09 free for a study session?” Pause the simulation and use **+5 min** twice from its seeded **14:05** start to show the **14:10** warning and **14:15** release. Switch to **Group 7** to see the reminder, or reset and use **3 people enter O.1.09** during the grace period to show automatic check-in. The web thresholds are **10 simulated minutes** empty and **5 simulated minutes** of grace.
 
-For the browser demonstration, use the Room panel and its current status when claiming. A claim button in an earlier chat message can still add a booking after the room becomes unavailable. The board demo runs independently.
+To use the board, send `w` in Velxio Serial and enter its pairing code in the app’s demo controls. Ask “Is O.1.09 free?” or open the room on the map. The app waits for the board’s claim decision. If board status becomes unavailable, the app pauses claims for O.1.09. [Connected rehearsal](web/README.md#connected-xiao-demo)
 
 ## Repository
 
@@ -57,4 +57,4 @@ For the browser demonstration, use the Room panel and its current status when cl
 
 Rehearse both verified prerecorded paths before the demo. Test on-device person detection before relying on camera occupancy for real bookings. The booking rules preserve an existing reservation and block new claims when camera evidence is unknown or stale.
 
-For a connected demo, show the board-backed O.1.09 state in the web assistant and enforce availability when a claim is submitted. Backend and MQTT integration, live reminders, and the door display are planned. Microphone-based recommendations, microSD logging, and lost-item detection are optional extensions.
+Campus calendar integration, live reminders, and the door display are planned. Microphone-based recommendations, microSD logging, and lost-item detection are optional extensions.

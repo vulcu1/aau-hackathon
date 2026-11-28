@@ -1,9 +1,6 @@
-// The "brain" of the demo, running in the browser for now.
-// Later the backend takes this over: the web app then fetches the same state
-// (rooms, sensors, bookings, events) from the API instead of simulating it.
-
 import roomsData from '../data/rooms.json';
 import { GEOMETRY, estimateSeats } from '../data/geometry.js';
+import { LIVE_ROOM, boardRoomStatus, explainBoardRoom } from '../board/status.js';
 
 export const GHOST_AFTER_MIN = 10; // booked + nobody there for this long -> probable ghost booking
 export const GRACE_MIN = 5; // after the warning, the booker has this long to reply
@@ -84,6 +81,7 @@ export function vibe(noise) {
 
 // kind: free | booked (waiting for people) | ghost (probable ghost booking) | occupied | open | none
 export function roomStatus(state, roomId) {
+  if (state.board && roomId === LIVE_ROOM) return boardRoomStatus(state.board.snapshot);
   const r = ROOM_BY_ID[roomId];
   const s = state.sensors[roomId];
   if (!r) return { kind: 'none' };
@@ -106,6 +104,7 @@ export function roomStatus(state, roomId) {
 // Plain-language explanation of why a room has its status.
 export function explain(state, roomId) {
   const st = roomStatus(state, roomId);
+  if (st.board) return explainBoardRoom(st);
   const s = state.sensors[roomId];
   const out = [];
   const until = st.next ? `until ${fmt(st.next.start)}` : 'for the rest of the day';
@@ -151,7 +150,7 @@ function applyRules(state) {
   const draft = { ...state, sensors };
 
   const bookings = state.bookings.map((b) => {
-    if (!ACTIVE(b)) return b;
+    if (!ACTIVE(b) || (state.board && b.roomId === LIVE_ROOM)) return b;
     if (now >= b.end) {
       events.push(ev(now, b.roomId, `${b.by}'s booking ended.`));
       return { ...b, status: 'ended' };
@@ -201,6 +200,14 @@ function jitterNoise(sensors) {
 
 // ---------- Reducer ----------
 
+function withClaimFeedback(state, roomId, text, ok, chat) {
+  return {
+    ...state,
+    claimFeedback: { roomId, text, ok },
+    messages: chat ? [...state.messages, { from: 'assistant', text }] : state.messages,
+  };
+}
+
 export function reducer(state, action) {
   switch (action.type) {
     case 'TICK': {
@@ -218,6 +225,7 @@ export function reducer(state, action) {
       return { ...state, user: action.user };
 
     case 'SET_PRESENCE': {
+      if (state.board && action.roomId === LIVE_ROOM) return state;
       const s = state.sensors[action.roomId] || {};
       const count = action.present ? action.count ?? Math.max(1, s.count || 2) : 0;
       const sensors = {
@@ -236,35 +244,71 @@ export function reducer(state, action) {
     }
 
     case 'BOOK': {
+      if (roomStatus(state, action.roomId).kind !== 'free' || (state.board && action.roomId === LIVE_ROOM)) {
+        return withClaimFeedback(state, action.roomId, `${roomCode(action.roomId)} is no longer available to claim.`, false, action.chat);
+      }
       const by = USERS[state.user].name;
       const start = state.now;
       const next = nextBooking(state, action.roomId);
       const end = Math.min(start + (action.minutes ?? 60) * MIN, next ? next.start : Infinity);
       const booking = { id: `b-${start}`, roomId: action.roomId, by, title: 'Study session', start, end, status: 'active', confirmedAt: start };
-      return {
+      const nextState = {
         ...state,
         bookings: [...state.bookings, booking],
         events: [ev(state.now, action.roomId, `${by} claimed the room until ${fmt(end)}.`, 'good'), ...state.events],
       };
+      return withClaimFeedback(nextState, action.roomId, `${roomCode(action.roomId)} is booked for ${by} until ${fmt(end)}.`, true, action.chat);
     }
 
     case 'CONFIRM': {
-      const bookings = state.bookings.map((b) => (b.id === action.bookingId ? { ...b, status: 'active', confirmedAt: state.now, warnedAt: null } : b));
       const b = state.bookings.find((x) => x.id === action.bookingId);
+      if (!b || (state.board && b.roomId === LIVE_ROOM)) return state;
+      const bookings = state.bookings.map((b) => (b.id === action.bookingId ? { ...b, status: 'active', confirmedAt: state.now, warnedAt: null } : b));
       return { ...state, bookings, events: [ev(state.now, b.roomId, `${b.by} replied: "Yes, we're coming." Timer restarted.`), ...state.events] };
     }
 
     case 'RELEASE': {
-      const bookings = state.bookings.map((b) => (b.id === action.bookingId ? { ...b, status: 'released', releasedAt: state.now } : b));
       const b = state.bookings.find((x) => x.id === action.bookingId);
+      if (!b || (state.board && b.roomId === LIVE_ROOM)) return state;
+      const bookings = state.bookings.map((b) => (b.id === action.bookingId ? { ...b, status: 'released', releasedAt: state.now } : b));
       return { ...state, bookings, events: [ev(state.now, b.roomId, `${b.by} released the room. It's free now.`, 'good'), ...state.events] };
     }
 
     case 'ADD_MESSAGES':
       return { ...state, messages: [...state.messages, ...action.messages] };
 
+    case 'BOARD_MODE':
+      return {
+        ...state,
+        board: action.session == null ? null : { session: action.session, snapshot: null, claimPending: false },
+        claimFeedback: null,
+        messages: state.messages.map((message) => !message.actions ? message : {
+          ...message,
+          actions: message.actions.filter((a) => a.type !== 'claim' || a.roomId !== LIVE_ROOM),
+        }),
+      };
+    case 'BOARD_STATUS':
+      if (state.board?.session !== action.session) return state;
+      return { ...state, board: { ...state.board, snapshot: action.snapshot } };
+    case 'BOARD_CLAIM_STARTED':
+      if (state.board?.session !== action.session) return state;
+      return { ...state, claimFeedback: null, board: { ...state.board, claimPending: true } };
+    case 'BOARD_CLAIM_DONE': {
+      if (state.board?.session !== action.session) return state;
+      const snapshot = action.snapshot;
+      const accepted = snapshot?.result === 'accepted' && snapshot.booking === 'claimed';
+      let text = 'Mira did not get a claim result from the XIAO. Check the room status before trying again.';
+      if (snapshot) {
+        text = accepted ? 'The XIAO confirmed Lena’s study session in O.1.09.' :
+          snapshot.result === 'changed' ? 'The room state changed. Check the current status before claiming.' :
+          'The XIAO refused the claim. O.1.09 must be released and empty.';
+      }
+      return withClaimFeedback({ ...state, board: { ...state.board, snapshot, claimPending: false } }, LIVE_ROOM, text, accepted, action.chat);
+    }
+    case 'CLAIM_FEEDBACK':
+      return withClaimFeedback(state, action.roomId, action.text, false, action.chat);
     case 'RESET':
-      return action.initial;
+      return { ...action.initial, board: state.board };
 
     default:
       return state;

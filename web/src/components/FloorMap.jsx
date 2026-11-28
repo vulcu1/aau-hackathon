@@ -14,11 +14,13 @@ function styleFor(room, st) {
     case 'free':
       return { cls: 'r-free', sub: st.released ? 'free · released' : 'free' };
     case 'booked':
-      return { cls: 'r-booked', sub: 'booked · 0 people' };
+      return { cls: 'r-booked', sub: st.board ? `booked · ${st.owner}` : 'booked · 0 people' };
     case 'ghost':
       return { cls: 'r-ghost', sub: 'ghost booking?' };
     case 'occupied':
-      return { cls: 'r-occupied', sub: `occupied · ${st.count}` };
+      return { cls: 'r-occupied', sub: st.board ? 'occupied' : `occupied · ${st.count}` };
+    case 'unknown':
+      return { cls: 'r-muted', sub: 'status unknown' };
     case 'open':
       return { cls: 'r-open', sub: `${st.count} · ${st.vibe}` };
     default:
@@ -96,11 +98,11 @@ export default function FloorMap({ state, floor, selected, onSelect }) {
                 {sub}
               </text>
             )}
-            {room.id === LIVE_ROOM && (
+            {room.id === LIVE_ROOM && st.snapshot && (
               <g className="live-badge" transform={`translate(${box.x + 14} ${box.y + 16})`}>
                 <rect x="0" y="0" width="128" height="26" rx="13" />
                 <circle cx="15" cy="13" r="5" />
-                <text x="27" y="14" dominantBaseline="middle">LIVE SENSOR</text>
+                <text x="27" y="14" dominantBaseline="middle">XIAO BOARD</text>
               </g>
             )}
           </g>

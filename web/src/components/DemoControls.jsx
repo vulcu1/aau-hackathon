@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { ROOM_BY_ID, roomCode, fmt } from '../sim/engine.js';
-import { createInitialState } from '../sim/seed.js';
+import { createInitialState, LIVE_ROOM } from '../sim/seed.js';
 
-// Stand-in for the real sensors until the board and backend are connected.
-export default function DemoControls({ state, dispatch, selected }) {
+export default function DemoControls({ state, dispatch, selected, onPairBoard }) {
   const [open, setOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 800);
+  const [code, setCode] = useState('');
   const room = selected ? ROOM_BY_ID[selected] : null;
   const canSense = room && (room.bookable || room.use === 'open_area');
+  const boardControlsRoom = state.board && selected === LIVE_ROOM;
   const s = selected ? state.sensors[selected] : null;
 
   return (
@@ -29,7 +30,9 @@ export default function DemoControls({ state, dispatch, selected }) {
             +5 min
           </button>
           <span className="sep" />
-          {canSense ? (
+          {boardControlsRoom ? (
+            <span className="hint">Use Velxio Serial to replay O.1.09.</span>
+          ) : canSense ? (
             s?.present ? (
               <button className="btn small" onClick={() => dispatch({ type: 'SET_PRESENCE', roomId: selected, present: false })}>
                 Everyone leaves {roomCode(selected)}
@@ -44,8 +47,24 @@ export default function DemoControls({ state, dispatch, selected }) {
           )}
           <span className="sep" />
           <button className="btn small" onClick={() => dispatch({ type: 'RESET', initial: createInitialState() })}>
-            Reset demo
+            {state.board ? 'Reset simulated rooms' : 'Reset demo'}
           </button>
+          <span className="sep" />
+          {state.board ? (
+            <>
+              <span className="hint" role="status">{state.board.snapshot ? 'XIAO connected' : 'Waiting for XIAO'}</span>
+              <button className="btn small" onClick={() => onPairBoard(null)}>Use browser simulation</button>
+            </>
+          ) : (
+            <form className="board-pair" onSubmit={(event) => {
+              event.preventDefault();
+              onPairBoard(code.trim().toLowerCase());
+              setCode('');
+            }}>
+              <input type="password" aria-label="XIAO pairing code" placeholder="XIAO pairing code" value={code} onChange={(event) => setCode(event.target.value)} autoComplete="off" />
+              <button className="btn small" disabled={!/^[0-9a-f]{32}$/i.test(code.trim())}>Connect XIAO</button>
+            </form>
+          )}
         </div>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { USERS, roomTitle, fmt, GRACE_MIN } from '../sim/engine.js';
+import { LIVE_ROOM, boardRoomStatus } from '../board/status.js';
 
 const STATUS = {
   active: 'Booked',
@@ -11,11 +12,22 @@ const STATUS = {
 
 export default function MyBookings({ state, dispatch, onShow }) {
   const me = USERS[state.user].name;
-  const mine = state.bookings.filter((b) => b.by === me).sort((a, b) => a.start - b.start);
+  const mine = state.bookings.filter((b) => b.by === me && (!state.board || b.roomId !== LIVE_ROOM)).sort((a, b) => a.start - b.start);
   const warned = mine.filter((b) => b.status === 'warned');
+  const board = boardRoomStatus(state.board?.snapshot);
+  const myBoardBooking = board.owner === me;
 
   return (
     <div className="bookings">
+      {state.board && !board.snapshot && <p className="muted" role="status">Waiting for the O.1.09 booking from the XIAO.</p>}
+      {myBoardBooking && (
+        <div className="alert">
+          <h3>{roomTitle(LIVE_ROOM)}</h3>
+          <p>{board.snapshot.booking === 'grace' ? 'The XIAO is waiting for Group 7. Send k in Velxio Serial to confirm.' :
+            board.snapshot.booking === 'reserved' ? 'The XIAO shows an active reservation for Group 7.' : 'The XIAO confirmed your booking.'}</p>
+          <button className="btn ghost" onClick={() => onShow(LIVE_ROOM)}>Show room</button>
+        </div>
+      )}
       {warned.map((b) => {
         const left = Math.max(0, Math.ceil((b.warnedAt + GRACE_MIN * 60000 - state.now) / 60000));
         return (
@@ -39,7 +51,7 @@ export default function MyBookings({ state, dispatch, onShow }) {
       })}
 
       <h3 className="section-title">My bookings today</h3>
-      {mine.length === 0 && <p className="muted">No bookings yet. Ask the assistant for a room.</p>}
+      {mine.length === 0 && !myBoardBooking && <p className="muted">No bookings yet. Ask the assistant for a room.</p>}
       <ul className="booking-list">
         {mine.map((b) => (
           <li key={b.id} onClick={() => onShow(b.roomId)}>

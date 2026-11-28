@@ -5,7 +5,7 @@ The [AskTheRoom Arduino sketch](AskTheRoom/AskTheRoom.ino) runs the O.1.09 booki
 ## Run in Velxio
 
 1. Open the [Velxio editor](https://velxio.dev/editor/) and select **XIAO ESP32S3 Sense** and **Arduino C++**.
-2. Paste [AskTheRoom.ino](AskTheRoom/AskTheRoom.ino) into the main sketch. Add a file named `RoomLogic.h` on the same board and paste [RoomLogic.h](AskTheRoom/RoomLogic.h) into it.
+2. Paste [AskTheRoom.ino](AskTheRoom/AskTheRoom.ino) into the main sketch. Add [RoomLogic.h](AskTheRoom/RoomLogic.h) and [BoardLink.h](AskTheRoom/BoardLink.h) to the same board under those filenames.
 3. Open **Serial** at **115200** or **Auto**, run the sketch, and send `h` for the command list. Serial simulation is the default input.
 
 | Command | What it does |
@@ -17,6 +17,9 @@ The [AskTheRoom Arduino sketch](AskTheRoom/AskTheRoom.ino) runs the O.1.09 booki
 | `m` | Select serial occupancy input, initially unknown. |
 | `e` / `p` / `u` | Set the serial room input to empty, occupied, or unknown. |
 | `a` / `b` | Select camera input or request a new empty-room reference. |
+| `w` | Start the optional Mira demo link and print this run’s pairing code. |
+
+The Mira link uses Wi-Fi on `Velxio-GUEST` and the EMQX public test broker. The pairing code stays in Serial and the paired web app. The broker relays signed demo status and claim requests. Wi-Fi starts only after `w`, and the same board rules handle claims from Serial or the web. [Connected rehearsal](../web/README.md#connected-xiao-demo)
 
 ### Rehearse the booking rules
 

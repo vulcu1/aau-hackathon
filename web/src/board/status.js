@@ -1,0 +1,40 @@
+export const LIVE_ROOM = 'O.1.09';
+
+export function boardRoomStatus(snapshot) {
+  const booking = snapshot?.booking;
+  const occupancy = snapshot?.occupancy;
+  const owner = booking === 'claimed' ? 'Lena' : booking && booking !== 'released' ? 'Group 7' : null;
+  const base = { board: true, snapshot, owner };
+  if (!snapshot || occupancy === 'unknown') return { ...base, kind: 'unknown' };
+  if (occupancy === 'occupied') return { ...base, kind: 'occupied' };
+  if (booking === 'released') return { ...base, kind: 'free' };
+  if (booking === 'grace') return { ...base, kind: 'ghost' };
+  return { ...base, kind: 'booked' };
+}
+
+export function explainBoardRoom(status) {
+  const { snapshot, owner } = status;
+  if (!snapshot) return ['Waiting for a current reading from the XIAO. Claims are paused.'];
+  const lines = [snapshot.input === 'camera' ? 'Occupancy comes from the XIAO camera input.' : 'The XIAO is using simulated occupancy.'];
+  if (snapshot.occupancy === 'unknown') {
+    lines.push('Occupancy is uncertain. Claims are paused.');
+    if (owner) lines.push(`${owner} keeps the booking.`);
+  } else if (snapshot.booking === 'claimed') {
+    lines.push('The XIAO confirmed Lena’s study session.');
+  } else if (snapshot.booking === 'confirmed') {
+    lines.push('Group 7’s reservation is confirmed.');
+  } else if (snapshot.occupancy === 'occupied') {
+    lines.push('Someone is in the room. Claims are unavailable while it is occupied.');
+  } else if (snapshot.booking === 'grace') {
+    lines.push('The room is empty and reserved for Group 7. The board printed a reminder and started its five-second grace period.');
+  } else if (snapshot.booking === 'released') {
+    lines.push('The room is empty and the reservation was released. Lena can claim it now.');
+  } else {
+    lines.push('The room is empty and reserved for Group 7. The board starts a grace period after ten demo seconds of continuous empty readings.');
+  }
+  return lines;
+}
+
+export function canOfferClaim(state, status) {
+  return status.kind === 'free' && (!status.board || (state.user === 'lena' && !state.board.claimPending));
+}
