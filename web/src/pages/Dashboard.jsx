@@ -115,7 +115,8 @@ export default function Dashboard({ state, dispatch, floor, setFloor, selected, 
       </main>
 
       <footer className="foot">
-        Nexus floor plans are simplified from the AAU campus plan. {state.board?.manual ? 'O.1.09 shows the last imported XIAO status. Other rooms use demo data.' :
+        Nexus floor plans are simplified from the AAU campus plan. {state.board?.relay ? 'O.1.09 follows the XIAO in Velxio. Other rooms use demo data.' :
+          state.board?.manual ? 'O.1.09 shows the last imported XIAO status. Other rooms use demo data.' :
           state.board ? 'The XIAO controls O.1.09. Other rooms use demo data.' : 'Bookings and sensor values are simulated.'}
       </footer>
     </>

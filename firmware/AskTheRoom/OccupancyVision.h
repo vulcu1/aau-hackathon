@@ -28,6 +28,10 @@ constexpr int kWindowsY = (kFrameHeight - kWindow) / kStride + 1; // 4
 constexpr int kMaxWindows = 4;
 constexpr int kMinWindowCells = 12;    // 2% of the 24x24 cells under a window.
 constexpr float kPersonScore = 0.70f;
+// A CNN result is ready up to about 1.9 s after capture in Velxio (four windows), and the
+// next one about as long after that. 2.5 s made the reading drop to UNKNOWN between
+// frames, so the hybrid camera path allows 4.5 s. Two agreeing readings are still required.
+constexpr uint32_t kResultFreshMs = 4500;
 
 using Grid = uint8_t[kGridCells];
 

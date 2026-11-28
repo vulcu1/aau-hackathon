@@ -123,9 +123,11 @@ class EmptyRoomReference {
   bool ready_ = false;
 };
 
-class StableOccupancy {
+// FreshMs: how old the newest reading may be, and the longest gap between two agreeing readings.
+template <uint32_t FreshMs>
+class StableOccupancyFor {
  public:
-  void reset() { *this = StableOccupancy{}; }
+  void reset() { *this = StableOccupancyFor{}; }
 
   void observe(Occupancy reading, uint32_t capturedAt) {
     if (reading == Occupancy::Unknown) {
@@ -133,7 +135,7 @@ class StableOccupancy {
       return;
     }
     // A new frame can start a new sequence after any change or long gap.
-    if (reading != candidate_ || capturedAt - lastAt_ >= kFreshMs) {
+    if (reading != candidate_ || capturedAt - lastAt_ >= FreshMs) {
       candidate_ = reading;
       consecutive_ = 1;
     } else if (capturedAt != lastAt_ && consecutive_ < kRequiredFrames) {
@@ -143,7 +145,7 @@ class StableOccupancy {
   }
 
   Occupancy value(uint32_t now) const {
-    if (consecutive_ < kRequiredFrames || now - lastAt_ >= kFreshMs) {
+    if (consecutive_ < kRequiredFrames || now - lastAt_ >= FreshMs) {
       return Occupancy::Unknown;
     }
     return candidate_;
@@ -155,5 +157,7 @@ class StableOccupancy {
   uint32_t lastAt_ = 0;
   unsigned consecutive_ = 0;
 };
+
+using StableOccupancy = StableOccupancyFor<kFreshMs>;
 
 }  // namespace nexus

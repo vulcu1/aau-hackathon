@@ -97,15 +97,25 @@ Run `npm test` for stale and duplicate claims, board status, and disconnected be
 
 ## Mirror Velxio Serial automatically
 
-The local relay copies the automatic replay's O.1.09 status lines to Mira in the same Edge or Chrome profile. The imported snapshots show the XIAO's claim decisions. Keep Velxio's Serial monitor open so the extension can read its output.
+The **Mira Velxio Serial Relay** extension (version 2) mirrors the XIAO's Serial output into Mira in the same Edge or Chrome profile. Mira follows every board event live: the reminder and grace period, the release, Lena's claim, and Group 7's check-in. The XIAO still makes every decision.
 
-1. Open `edge://extensions` or `chrome://extensions`. Enable **Developer mode**, choose **Load unpacked**, and select [the Serial relay folder](../tools/serial-relay/).
-2. Open or reload one Velxio editor tab and load `Mira-XIAO-AutomaticReplay.merged.bin`. If the extension was just installed, reload existing tabs before loading the firmware.
-3. Open Mira locally at `http://localhost:5173/?serial-relay=1#/map` (use the port printed by Vite). Then start the replay in Velxio. The room opens automatically when Mira receives the first board result and updates at the second result.
+1. Open `edge://extensions` or `chrome://extensions`. Enable **Developer mode**, choose **Load unpacked**, and select [the Serial relay folder](../tools/serial-relay/). After changing the extension files, select **Reload** on its card.
+2. Open the Velxio editor at any address, including language versions such as `/de/editor`. Upload a Mira firmware image such as `Mira-XIAO-HybridReplay.merged.bin` or `Mira-XIAO-AutomaticReplay.merged.bin`. **Open the Serial panel on the XIAO tab and keep it open.**
+3. Open Mira locally at `http://localhost:5173/?serial-relay=1#/map`, using the port printed by Vite. Alternatively, open **Find a room** and choose **Follow Velxio** in demo controls. Then press **Run** in Velxio. Mira opens O.1.09 at the first board event and updates as the board prints each change.
 
-On 28 November 2026, Edge and Velxio passed both outcomes in a single run. Mira first showed Lena's confirmed study session, then showed Group 7's confirmed reservation after the prerecorded arrival. Once the extension and pages were ready, the run required no Serial commands, manual imports, or MQTT connection.
+How it reads the board: by default, Velxio runs the XIAO ESP32S3 Sense inside the browser in a Web Worker and shows its output only in the Serial panel, so the extension reads that panel. When Velxio runs the board on its server (QEMU mode, for example `?esp32sim=qemu`), a small page hook also reads the simulator WebSocket, and the panel may be closed. The extension also reports whether Velxio shows the board as running. Velxio tabs opened before the extension was loaded receive the reader automatically. With several Velxio tabs, Mira follows the one that is running. Stopping and running again starts a new run in Mira.
 
-The extension exchanges messages inside the browser. Its source matches the Velxio editor and loopback Mira. Keep one qualifying replay tab open so the source is unambiguous. Choose **Use browser simulation** to exit the relay for the current page session.
+Whenever Mira cannot see live output, O.1.09 shows **Availability unknown** and the badges change to **XIAO PAUSED** or **Velxio paused**. The cases are the Serial panel being closed, the board stopping, the tab closing, or the extension disappearing. Mira names the last known booker and keeps claims paused, as with the MQTT link. Velxio keeps old output in the panel when Run is pressed again. The board's `ESP-ROM:` boot banner therefore starts a new run in Mira, which waits for the new firmware state instead of showing the previous run. Quiet sharing for O.1.09 is unavailable while following Velxio, because the board prints the sound level only when asked. Show quiet sharing in browser simulation. Demo controls say what to fix: load the extension, open Velxio, reload the Velxio tab, open the Serial panel, press Run, or reload Mira after the extension was reloaded. Choose **Use browser simulation** to stop following.
+
+Relay mode is read-only for O.1.09. The automatic replay runs Lena's claim on the board, or you can send `c` in Velxio Serial. The extension only exchanges messages inside the browser between `velxio.dev` and Mira on `localhost` or `127.0.0.1`.
+
+On 29 November 2026, version 2 passed in a separate Edge 158 profile, driven through the DevTools protocol, with hosted Velxio, XIAO ESP32S3 Sense, and `Mira-XIAO-HybridReplay.merged.bin`. Mira followed the run live through the reminder, release, Lena's claim, the cancelled grace period, and Group 7's occupied room. Mira also behaved as designed in four failure cases:
+- Closing the Serial panel showed **Velxio paused / Availability unknown** with the panel hint.
+- **Stop** showed the stopped hint.
+- **Stop → Run** never showed the previous run.
+- Reloading the extension asked to reload Mira. Mira then followed again without reloading Velxio.
+
+The relay round trip took 2–3 ms. Hidden or covered browser windows update about once a second, so keep both windows visible.
 
 ## Import a Velxio Serial snapshot
 

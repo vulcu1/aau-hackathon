@@ -1,12 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Mira Velxio Serial Relay",
-  "version": "1.0.0",
-  "description": "Relay the automatic Nexus O.1.09 replay status from Velxio to local Mira.",
+  "version": "2.0.0",
+  "description": "Mirror the XIAO's Serial output from the Velxio simulator into local Mira.",
   "background": { "service_worker": "relay.js" },
+  "permissions": ["scripting"],
   "host_permissions": ["https://velxio.dev/*"],
   "content_scripts": [
-    { "matches": ["https://velxio.dev/editor", "https://velxio.dev/editor/*"], "js": ["velxio.js"] },
-    { "matches": ["http://localhost/*", "http://127.0.0.1/*"], "js": ["mira.js"] }
+    { "matches": ["https://velxio.dev/*"], "js": ["velxio-hook.js"], "world": "MAIN", "run_at": "document_start" },
+    { "matches": ["https://velxio.dev/*"], "js": ["velxio.js"], "run_at": "document_start" },
+    { "matches": ["http://localhost/*", "http://127.0.0.1/*"], "js": ["mira.js"], "run_at": "document_end" }
   ]
 }

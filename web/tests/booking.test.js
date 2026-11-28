@@ -181,3 +181,37 @@ test('a paired session uses board camera and sound data and closes sharing when 
   const laterBooking = report(reset, snapshot);
   assert.equal(reducer(laterBooking, join), laterBooking);
 });
+
+test('a board followed through Velxio is read-only, keeps one session, and pauses when live output is lost', () => {
+  const following = reducer(createInitialState(), { type: 'BOARD_MODE', session: 7, relay: true });
+  assert.equal(roomStatus(following, LIVE_ROOM).kind, 'unknown');
+  assert.match(answer(following, 'Is O.1.09 free?').text, /Waiting for a current reading/);
+  const relay = (state, snapshot, live = true, session = 7) => reducer(state, { type: 'BOARD_RELAY', session, snapshot, live });
+  const released = relay(following, { booking: 'released', occupancy: 'empty', input: 'replay', soundLevel: null });
+  assert.equal(roomStatus(released, LIVE_ROOM).kind, 'free');
+  assert.equal(roomStatus(released, LIVE_ROOM).live, true);
+  assert.match(answer(released, 'Is O.1.09 free?').text, /Following the XIAO in Velxio live/);
+  // Mira never claims for the board in relay mode, and a stray chat claim adds no browser booking.
+  assert.equal(answer(released, 'Is O.1.09 free?').actions.some((action) => action.type === 'claim'), false);
+  assert.equal(reducer(released, book).bookings.length, released.bookings.length);
+  // Updates from an older follow period, for a paired MQTT board, or MQTT updates for a relay board are ignored.
+  assert.equal(relay(released, { booking: 'claimed', occupancy: 'empty', input: 'replay' }, true, 6), released);
+  const paired = reducer(createInitialState(), { type: 'BOARD_MODE', session: 8 });
+  assert.equal(relay(paired, { booking: 'released', occupancy: 'empty', input: 'replay' }, true, 8), paired);
+  assert.equal(reducer(released, { type: 'BOARD_STATUS', session: 7, snapshot: boardStatus('claimed', 'empty') }), released);
+
+  // Later board events stay in the same follow period.
+  const confirmed = { booking: 'confirmed', occupancy: 'occupied', input: 'replay', soundLevel: null };
+  const later = relay(relay(released, confirmed), { ...confirmed, input: 'camera' });
+  assert.equal(later.board.session, 7);
+
+  // When the live output disappears, the last booker is shown as last known and claims stay paused.
+  const lost = relay(later, { ...confirmed, occupancy: 'unknown' }, false);
+  const status = roomStatus(lost, LIVE_ROOM);
+  assert.deepEqual([status.kind, status.owner, status.live], ['unknown', 'Group 7', false]);
+  const explanation = answer(lost, 'Is O.1.09 free?').text;
+  assert.match(explanation, /cannot see the XIAO’s live output/);
+  assert.match(explanation, /Last known booking: Group 7/);
+  // A rebooting board has live output but no state yet.
+  assert.equal(roomStatus(relay(lost, null, true), LIVE_ROOM).kind, 'unknown');
+});

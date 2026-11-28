@@ -161,7 +161,7 @@ export function vibe(noise) {
 
 // kind: free | booked (waiting for people) | ghost (probable ghost booking) | occupied | open | none
 export function roomStatus(state, roomId) {
-  if (state.board && roomId === LIVE_ROOM) return boardRoomStatus(state.board.snapshot, state.board.manual, state.board.relay);
+  if (state.board && roomId === LIVE_ROOM) return boardRoomStatus(state.board.snapshot, state.board.manual, state.board.relay, !state.board.relay || Boolean(state.board.live));
   const r = ROOM_BY_ID[roomId];
   const s = state.sensors[roomId];
   if (!r) return { kind: 'none' };
@@ -499,8 +499,9 @@ export function reducer(state, action) {
       return {
         ...state,
         board: action.session == null ? null : {
-          session: action.session, snapshot: action.serialSnapshot ?? null, manual: Boolean(action.serialSnapshot),
-          relay: Boolean(action.relay), claimPending: false,
+          // Imported and relayed boards are read-only: the XIAO runs the claim itself.
+          session: action.session, snapshot: action.serialSnapshot ?? null, manual: Boolean(action.serialSnapshot || action.relay),
+          relay: Boolean(action.relay), live: false, claimPending: false,
         },
         claimFeedback: null,
         messages: state.messages.map((message) => !message.actions ? message : {
@@ -508,9 +509,13 @@ export function reducer(state, action) {
           actions: message.actions.filter((a) => a.type !== 'claim' || a.roomId !== LIVE_ROOM),
         }),
       };
+    case 'BOARD_RELAY':
     case 'BOARD_STATUS': {
-      if (!state.board || state.board.manual || state.board.session !== action.session) return state;
-      const next = { ...state, board: { ...state.board, snapshot: action.snapshot, error: action.error } };
+      if (!state.board || state.board.session !== action.session) return state;
+      // MQTT status updates a paired board; relay updates a board followed through Velxio.
+      if (action.type === 'BOARD_RELAY' ? !state.board.relay : state.board.manual) return state;
+      const live = action.type === 'BOARD_RELAY' ? Boolean(action.live) : state.board.live;
+      const next = { ...state, board: { ...state.board, snapshot: action.snapshot, error: action.error, live } };
       const share = state.quietShares?.[LIVE_ROOM];
       if (!share || share.bookingId === quietStudyStatus(next, LIVE_ROOM)?.bookingId) return next;
       const quietShares = { ...state.quietShares };

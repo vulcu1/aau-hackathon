@@ -5,7 +5,7 @@ import { parseSerialSnapshot } from '../board/serial.js';
 import Icon from './Icon.jsx';
 
 // roomControls: show the sensor buttons for the room selected on the map (off on pages without the map).
-export default function DemoControls({ state, dispatch, selected, onPairBoard, onImportBoard, relayWaiting, roomControls = true }) {
+export default function DemoControls({ state, dispatch, selected, onPairBoard, onImportBoard, onFollowVelxio, relayHint, canFollowVelxio, roomControls = true }) {
   const [open, setOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 800);
   const [code, setCode] = useState('');
   const [importOpen, setImportOpen] = useState(false);
@@ -80,12 +80,16 @@ export default function DemoControls({ state, dispatch, selected, onPairBoard, o
             {state.board ? 'Reset simulated rooms' : 'Reset demo'}
           </button>
           <span className="sep" />
-          {relayWaiting && <span className="hint" role="status">Waiting for the first Velxio replay result</span>}
-          {state.board ? (
+          {relayHint && <span className="hint" role="status">{relayHint}</span>}
+          {canFollowVelxio && (
+            <button className="btn small" onClick={onFollowVelxio}><Icon name="link" size={15} />Follow Velxio</button>
+          )}
+          {state.board || relayHint ? (
             <>
-              <span className="hint" role="status">{state.board.relay ? 'Velxio replay relayed' :
-                state.board.manual ? 'Serial snapshot imported' :
-                state.board.error || (state.board.snapshot ? 'XIAO connected' : 'Waiting for XIAO')}</span>
+              {state.board && !state.board.relay && (
+                <span className="hint" role="status">{state.board.manual ? 'Serial snapshot imported' :
+                  state.board.error || (state.board.snapshot ? 'XIAO connected' : 'Waiting for XIAO')}</span>
+              )}
               <button className="btn small" onClick={() => onPairBoard(null)}><Icon name="unlink" size={15} />Use browser simulation</button>
             </>
           ) : (

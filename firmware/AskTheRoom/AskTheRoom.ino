@@ -50,7 +50,7 @@ struct CameraSample {
   int windowsScored;
   float bestScore;
   uint32_t analysisMs;         // Change map and CNN.
-  uint32_t readyAfterMs;       // From capture to result, including decode. Must stay under kFreshMs.
+  uint32_t readyAfterMs;       // From capture to result, including decode. Must stay under kCameraFreshMs.
 #else
   LumaGrid luma;
 #endif
@@ -67,7 +67,13 @@ Booking booking;
 EmptyRoomReference emptyReference;
 EmptyRoomReference calibrationFrame;
 uint32_t calibrationFrameAt = 0;
+#if __has_include("PersonModel.h")
+nexus::StableOccupancyFor<nexus::vision::kResultFreshMs> cameraOccupancy;
+constexpr uint32_t kCameraFreshMs = nexus::vision::kResultFreshMs;
+#else
 StableOccupancy cameraOccupancy;
+constexpr uint32_t kCameraFreshMs = nexus::kFreshMs;
+#endif
 Occupancy serialOccupancy = Occupancy::Empty;
 Occupancy lastReported = Occupancy::Unknown;
 mira::BoardLink boardLink;
@@ -424,11 +430,11 @@ void pollCamera() {
   if (!received || sample.inputRevision != inputRevision.load()) {
     return;
   }
-  if (!sample.valid || now - sample.capturedAt >= nexus::kFreshMs ||
+  if (!sample.valid || now - sample.capturedAt >= kCameraFreshMs ||
       static_cast<int32_t>(sample.capturedAt - cameraEnabledAt) < 0) {
-    if (sample.valid && now - sample.capturedAt >= nexus::kFreshMs && !staleReported) {
+    if (sample.valid && now - sample.capturedAt >= kCameraFreshMs && !staleReported) {
       Serial.printf("Camera check: result arrived %u ms after capture, over the %u ms limit. Treated as UNKNOWN.\n",
-                    static_cast<unsigned>(now - sample.capturedAt), static_cast<unsigned>(nexus::kFreshMs));
+                    static_cast<unsigned>(now - sample.capturedAt), static_cast<unsigned>(kCameraFreshMs));
       staleReported = true;
       cameraCheckReported = false;
     }
@@ -440,7 +446,7 @@ void pollCamera() {
   if (calibrationPending) {
     if (static_cast<int32_t>(sample.capturedAt - calibrationRequestedAt) < 0) return;
     if (sample.capturedAt == calibrationFrameAt && calibrationGridReady) return;
-    if (calibrationGridReady && sample.capturedAt - calibrationFrameAt < nexus::kFreshMs &&
+    if (calibrationGridReady && sample.capturedAt - calibrationFrameAt < kCameraFreshMs &&
         nexus::vision::framesAgree(calibrationMap, calibrationGrid, sample.grid)) {
       publishReference(&sample.grid);
       calibrationPending = false;

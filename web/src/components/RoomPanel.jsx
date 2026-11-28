@@ -113,8 +113,8 @@ export default function RoomPanel({ state, roomId, onClaim, dispatch }) {
           <p className="room-meta">
             <span>Floor {room.floor} · {TYPE_LABEL[room.type] || room.type}</span>
             {roomId === LIVE_ROOM && (
-              <span className={`live-chip ${st.board && st.snapshot ? '' : 'off'}`}>
-                {st.relay ? 'Velxio replay' : st.manual ? 'Serial snapshot' : st.board ? st.snapshot ? 'XIAO board' : 'Board offline' : 'Simulated'}
+              <span className={`live-chip ${st.board && st.snapshot && st.live !== false ? '' : 'off'}`}>
+                {st.relay ? (!st.snapshot ? 'Waiting for Velxio' : st.live ? 'Velxio live' : 'Velxio paused') : st.manual ? 'Serial snapshot' : st.board ? st.snapshot ? 'XIAO board' : 'Board offline' : 'Simulated'}
               </span>
             )}
           </p>

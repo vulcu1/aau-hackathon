@@ -3,7 +3,7 @@ import { reducer, USERS, ROOM_BY_ID } from './sim/engine.js';
 import { createInitialState, LIVE_ROOM } from './sim/seed.js';
 import { loadFoundReports, saveFoundReports, unreadFoundNotices } from './sim/lostItems.js';
 import { useBoardLink } from './board/useBoardLink.js';
-import { parseSerialSnapshot } from './board/serial.js';
+import { relayHint, useVelxioRelay } from './board/useVelxioRelay.js';
 import { useRoute, navigate } from './router.js';
 import SiteNav from './components/SiteNav.jsx';
 import DemoControls from './components/DemoControls.jsx';
@@ -48,11 +48,20 @@ export default function App() {
   const [tab, setTab] = useState('assistant');
   const [pairing, setPairing] = useState(null);
   const nextSession = useRef(0);
-  const relayEnabled = useRef(typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('serial-relay') === '1');
-  const lastRelayLine = useRef('');
   const panelScroll = useRef(false);
   const [panelRequest, setPanelRequest] = useState(0);
   const claimOnBoard = useBoardLink(pairing, dispatch);
+  // ?serial-relay=1 starts Mira already following Velxio. Otherwise use Follow Velxio in demo controls.
+  const relay = useVelxioRelay({
+    initiallyOn: typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('serial-relay') === '1',
+    dispatch,
+    nextSession,
+    onFirstSnapshot: () => {
+      setSelected(LIVE_ROOM);
+      setFloor(ROOM_BY_ID[LIVE_ROOM].floor);
+      setTab('room');
+    },
+  });
 
   useEffect(() => {
     const id = setInterval(() => dispatch({ type: 'TICK', realMs: 1000 }), 1000);
@@ -61,35 +70,6 @@ export default function App() {
 
   useEffect(() => saveFoundReports(state.lostItems), [state.lostItems]);
   useEffect(() => saveSession(signedIn ? state.user : null), [signedIn, state.user]);
-
-  useEffect(() => {
-    if (path !== '/map' || !relayEnabled.current) return;
-    const onReplayStatus = (event) => {
-      if (!relayEnabled.current || event.source !== window || event.origin !== window.location.origin ||
-          event.data?.type !== 'mira:velxio-replay-status') return;
-      const line = event.data.line;
-      if (typeof line !== 'string' || line.length > 160 || line === lastRelayLine.current) return;
-      const serialSnapshot = parseSerialSnapshot(line);
-      if (serialSnapshot?.input !== 'replay') return;
-      if (!lastRelayLine.current) {
-        setSelected(LIVE_ROOM);
-        setFloor(ROOM_BY_ID[LIVE_ROOM].floor);
-        setTab('room');
-      }
-      lastRelayLine.current = line;
-      dispatch({ type: 'BOARD_MODE', session: ++nextSession.current, serialSnapshot, relay: true });
-    };
-    const request = () => {
-      if (relayEnabled.current) window.postMessage({ type: 'mira:request-velxio-replay' }, window.location.origin);
-    };
-    window.addEventListener('message', onReplayStatus);
-    request();
-    const timer = window.setInterval(request, 500);
-    return () => {
-      window.removeEventListener('message', onReplayStatus);
-      window.clearInterval(timer);
-    };
-  }, [path]);
 
   const show = (roomId) => {
     if (!roomId) return;
@@ -126,15 +106,20 @@ export default function App() {
   };
 
   const pairBoard = (code) => {
-    relayEnabled.current = false;
+    relay.setOn(false);
     nextSession.current += 1;
     const session = code ? nextSession.current : null;
     dispatch({ type: 'BOARD_MODE', session });
     setPairing(code ? { code, session } : null);
   };
 
+  const followVelxio = () => {
+    setPairing(null);
+    relay.setOn(true);
+  };
+
   const importBoardStatus = (serialSnapshot) => {
-    relayEnabled.current = false;
+    relay.setOn(false);
     nextSession.current += 1;
     dispatch({ type: 'BOARD_MODE', session: nextSession.current, serialSnapshot });
     setPairing(null);
@@ -145,7 +130,7 @@ export default function App() {
     if (roomId !== LIVE_ROOM || !state.board) {
       dispatch({ type: 'BOOK', roomId, minutes, chat });
     } else if (state.board.relay) {
-      dispatch({ type: 'CLAIM_FEEDBACK', roomId, chat, text: 'The Velxio replay runs the claim on the XIAO.' });
+      dispatch({ type: 'CLAIM_FEEDBACK', roomId, chat, text: 'Mira is following Velxio, so the XIAO runs the claim: the automatic replay claims for Lena, or send c in Velxio Serial.' });
     } else if (state.board.manual) {
       dispatch({ type: 'CLAIM_FEEDBACK', roomId, chat, text: 'Send cq in Velxio Serial to attempt the claim and import the result.' });
     } else if (state.user === 'lena') {
@@ -186,7 +171,9 @@ export default function App() {
 
       {(path === '/map' || path === '/lost-found') && (
         <DemoControls state={state} dispatch={dispatch} selected={selected} onPairBoard={pairBoard}
-          onImportBoard={importBoardStatus} relayWaiting={path === '/map' && relayEnabled.current && !state.board}
+          onImportBoard={importBoardStatus} onFollowVelxio={followVelxio}
+          relayHint={relayHint({ on: relay.on, info: relay.info, missing: relay.missing, following: Boolean(state.board?.relay && state.board.snapshot) })}
+          canFollowVelxio={!relay.on && Boolean(relay.info?.extension)}
           roomControls={path === '/map'} />
       )}
     </div>
