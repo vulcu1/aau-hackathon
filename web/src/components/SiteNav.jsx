@@ -27,13 +27,8 @@ export default function SiteNav({ path, state, signedIn, notices, onSignOut, onO
       </ul>
       <div className="nav-account">
         {state.board && (
-<<<<<<< HEAD
           <span className={`nav-live ${state.board.snapshot ? 'on' : ''}`} role="status">
-            {state.board.snapshot ? 'XIAO live' : 'XIAO offline'}
-=======
-          <span className={`nav-live ${state.board.snapshot ? 'on' : ''}`}>
-            {state.board.manual ? 'XIAO Serial snapshot' : state.board.snapshot ? 'XIAO live' : 'XIAO offline'}
->>>>>>> 9c89c5e3441ad74c22bffcda7d78cf18db508a75
+            {state.board.relay ? 'XIAO replay' : state.board.manual ? 'XIAO Serial snapshot' : state.board.snapshot ? 'XIAO live' : 'XIAO offline'}
           </span>
         )}
         {signedIn ? (
