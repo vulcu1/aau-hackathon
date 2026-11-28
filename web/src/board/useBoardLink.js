@@ -72,7 +72,11 @@ export function useBoardLink(pairing, dispatch) {
     openBoardLink(code).then((opened) => {
       if (closed) opened.close();
       else link = opened;
-    }).catch(() => update({ type: 'BOARD_STATUS', snapshot: null }));
+    }).catch(() => update({
+      type: 'BOARD_STATUS',
+      snapshot: null,
+      error: 'Could not start the board link. Open Mira on localhost or HTTPS and reload.',
+    }));
     const timer = setInterval(poll, POLL_INTERVAL_MS);
     return () => {
       closed = true;

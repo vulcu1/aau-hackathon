@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
 import { createServer } from 'vite';
 
-const vite = await createServer({ configFile: false, appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false } });
+const vite = await createServer({
+  configFile: false,
+  cacheDir: 'node_modules/.vite-test',
+  appType: 'custom',
+  server: { middlewareMode: true, hmr: false, ws: false },
+});
 after(() => vite.close());
 const { reducer, roomStatus } = await vite.ssrLoadModule('/src/sim/engine.js');
 const { createInitialState, LIVE_ROOM } = await vite.ssrLoadModule('/src/sim/seed.js');

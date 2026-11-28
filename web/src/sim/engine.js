@@ -289,7 +289,7 @@ export function reducer(state, action) {
       };
     case 'BOARD_STATUS':
       if (state.board?.session !== action.session) return state;
-      return { ...state, board: { ...state.board, snapshot: action.snapshot } };
+      return { ...state, board: { ...state.board, snapshot: action.snapshot, error: action.error } };
     case 'BOARD_CLAIM_STARTED':
       if (state.board?.session !== action.session) return state;
       return { ...state, claimFeedback: null, board: { ...state.board, claimPending: true } };

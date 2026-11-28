@@ -52,7 +52,7 @@ export default function DemoControls({ state, dispatch, selected, onPairBoard })
           <span className="sep" />
           {state.board ? (
             <>
-              <span className="hint" role="status">{state.board.snapshot ? 'XIAO connected' : 'Waiting for XIAO'}</span>
+              <span className="hint" role="status">{state.board.error || (state.board.snapshot ? 'XIAO connected' : 'Waiting for XIAO')}</span>
               <button className="btn small" onClick={() => onPairBoard(null)}>Use browser simulation</button>
             </>
           ) : (
@@ -61,7 +61,7 @@ export default function DemoControls({ state, dispatch, selected, onPairBoard })
               onPairBoard(code.trim().toLowerCase());
               setCode('');
             }}>
-              <input type="password" aria-label="XIAO pairing code" placeholder="XIAO pairing code" value={code} onChange={(event) => setCode(event.target.value)} autoComplete="off" />
+              <input aria-label="XIAO pairing code" placeholder="XIAO pairing code" value={code} onChange={(event) => setCode(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} />
               <button className="btn small" disabled={!/^[0-9a-f]{32}$/i.test(code.trim())}>Connect XIAO</button>
             </form>
           )}

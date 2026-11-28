@@ -70,6 +70,8 @@ If you change the rooms in `../building/rooms.json`, copy it into `src/data/room
 
 The pairing lasts for the current board run. This demo uses a public MQTT broker and sends fictional booking state and coarse occupancy only. When the board stops responding, Mira marks availability unknown and pauses claims. **Use browser simulation** in demo controls switches back explicitly. [EMQX public broker](https://www.emqx.com/en/mqtt/public-mqtt5-broker)
 
+The connected demo passed in Edge and Velxio on 28 November 2026 with simulated occupancy entered through Serial. The assistant showed the released room, the board accepted a claim from the chat, and Mira showed the confirmation. During the arrival replay, the Room tab showed Group 7’s confirmed booking and the board refused the earlier chat claim. Stopping the board while a claim was available removed the claim action and showed **Availability unknown**. Keep Mira and Velxio open in separate windows for the rehearsal.
+
 Run `npm test` for stale and duplicate claims, board status, and disconnected behavior.
 
 ## Swapping in an LLM (optional)
