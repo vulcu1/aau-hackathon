@@ -14,6 +14,17 @@ npm run dev
 
 Open the link it prints (usually http://localhost:5173).
 
+## Pages
+
+Hash routes, so the site stays static (no server rewrites needed):
+
+- `#/` **Home**: pitch, live building numbers, how it works, privacy.
+- `#/map` **Find a room**: the map dashboard with assistant, room panel and bookings.
+- `#/lost-found` **Lost & found**: search all found items, filter by floor, report an item for any room.
+- `#/login` **Sign in**: pick a demo profile (Lena or Group 7). No passwords; the choice is saved in this browser.
+
+The simulation, clock and XIAO pairing live in `App.jsx`, so they keep running when you switch pages. Demo controls show on the map and lost & found pages.
+
 `npm run build` creates the production version in `dist/`.
 
 ## What you can do
@@ -41,7 +52,14 @@ Rules live in `src/sim/engine.js`: `GHOST_AFTER_MIN = 10`, `GRACE_MIN = 5`.
 web/
   index.html
   src/
-    App.jsx                 page layout, tabs, floor switch
+    App.jsx                 shared state, board link, page switch
+    router.js               hash routes (#/, #/map, #/lost-found, #/login)
+    pages.css               styles for the nav and the new pages
+    pages/
+      Home.jsx              landing page
+      Dashboard.jsx         map + assistant/room/bookings tabs
+      LostFound.jsx         found items list + report form
+      Login.jsx             demo profile picker
     styles.css              all styles (Infineon slide look)
     data/
       rooms.json            room list (copied from ../building/rooms.json)
@@ -51,6 +69,7 @@ web/
       seed.js               demo scenario: bookings, sensors, lost items
       assistant.js          rule-based assistant (no API key needed)
     components/
+      SiteNav.jsx           top navigation
       FloorMap.jsx          SVG floor plan
       RoomPanel.jsx         room details + "Why?" + timeline
       Assistant.jsx         chat
