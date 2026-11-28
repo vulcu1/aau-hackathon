@@ -3,6 +3,8 @@
 > Infineon Challenge (Challenge 01): Smart Campus Room Assistant
 > Built on the **XIAO ESP32-S3 Sense** in the [Velxio online simulator](https://velxio.dev/xiao-esp32s3-sense-simulator/)
 
+The demo takes place at **Nexus** in Klagenfurt. [Nexus floor plans and room data](building/README.md)
+
 ## The problem
 
 Shared campus rooms are hard to find. A room shows as **booked**, but often nobody is inside. These are **ghost bookings**. Students waste time walking from door to door, and booked-but-empty rooms stay unused all day.
@@ -13,7 +15,7 @@ The booking system and the real room **tell different stories**. Nobody connects
 
 **Ask the Room** compares the **booking calendar** with the **real occupancy** measured by a sensor board in every room. It then helps students in plain language:
 
-> "Z.1.09 is booked by Group 7 from 14:00, but nobody has been there for 22 minutes. It's probably a ghost booking. The booker has been notified. If they don't confirm within 5 minutes, you can claim it."
+> "O.1.09 is booked by Group 7 from 14:00, but nobody has been there for 22 minutes. It's probably a ghost booking. The booker has been notified. If they don't confirm within 5 minutes, you can claim it."
 
 The student claims the room with one tap, and the door display updates right away.
 
@@ -49,7 +51,7 @@ The student claims the room with one tap, and the door display updates right awa
 - Notifies bookers and sends status updates back to the boards.
 
 **3. Assistant (web app)**
-- Live floor map of building Z, floor 1.
+- Floor map of Nexus, with simulated room status.
 - Chat box for questions in plain language.
 - Explains every answer with evidence, and offers one-tap claiming.
 
@@ -57,7 +59,7 @@ The student claims the room with one tap, and the door display updates right awa
 
 ```json
 {
-  "room": "Z.1.09",
+  "room": "O.1.09",
   "present": false,
   "count": 0,
   "noise_db": 32,
