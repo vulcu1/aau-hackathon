@@ -1,4 +1,4 @@
-# Ask the Room: Smart Campus Room Assistant
+# Mira: Smart Campus Room Assistant
 
 > Infineon Challenge (Challenge 01): Smart Campus Room Assistant
 > Built on the **XIAO ESP32-S3 Sense** in the [Velxio online simulator](https://velxio.dev/xiao-esp32s3-sense-simulator/)
@@ -13,7 +13,7 @@ The booking system and the real room **tell different stories**. Nobody connects
 
 ## Our solution
 
-**Ask the Room** compares the **booking calendar** with the **real occupancy** measured by a sensor board in every room. It then helps students in plain language:
+**Mira** compares the **booking calendar** with the **real occupancy** measured by a sensor board in every room. It then helps students in plain language:
 
 > "O.1.09 is booked by Group 7 from 14:00, but nobody has been there for 22 minutes. It's probably a ghost booking. The booker has been notified. If they don't confirm within 5 minutes, you can claim it."
 

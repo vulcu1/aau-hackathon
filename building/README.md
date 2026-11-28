@@ -1,6 +1,6 @@
 # Nexus demo room data
 
-The Ask the Room scenario takes place at Nexus in Klagenfurt. The dataset combines the Nexus floor plans with team estimates of room use and bookability for the simulation. [Nexus venue](https://www.sparkasse.at/kaernten/nexus)
+The Mira scenario takes place at Nexus in Klagenfurt. The dataset combines the Nexus floor plans with team estimates of room use and bookability for the simulation. [Nexus venue](https://www.sparkasse.at/kaernten/nexus)
 
 The floor-plan screenshots came from the AAU campus plan. **O.1.09** is the meeting room on floor 1 used in the demo. The prototype's capacity estimates and booking rules are assumptions. [AAU campus plan](https://campusplan.aau.at/)
 
