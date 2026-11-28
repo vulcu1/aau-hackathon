@@ -1,5 +1,7 @@
 # Nexus board firmware
 
+For the separate on-device person-classification experiment, see the [XIAO person detection probe](PersonDetectionProbe/README.md).
+
 The [AskTheRoom Arduino sketch](AskTheRoom/AskTheRoom.ino) runs the O.1.09 booking decisions on the XIAO ESP32-S3 Sense. Group 7 starts with the room reserved. The board sends a reminder after **10 demo seconds** of continuous known-empty occupancy and releases the booking after **5 more**. The calendar, booker actions, and reminder delivery are simulated in Serial.
 
 ## Run in Velxio

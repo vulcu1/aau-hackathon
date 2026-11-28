@@ -43,6 +43,7 @@ venv/
 *.bin
 *.elf
 *.map
+/firmware/PersonDetectionProbe/ProbeData.h
 
 # Logs / temp
 *.log
