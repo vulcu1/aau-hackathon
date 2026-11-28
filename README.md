@@ -8,6 +8,8 @@ Lena needs a place to study at **Nexus**. In the demo, **O.1.09** is a meeting r
 
 The [demo runbook](docs/demo-runbook.md) has the presentation script, rehearsal steps, and fallbacks.
 
+For the presentation, use the automatic camera replay and local browser relay. The XIAO makes both booking decisions from prerecorded camera frames, and Mira shows each outcome as it arrives. This flow passed in Edge and Velxio. [Automatic rehearsal setup](web/README.md#mirror-velxio-serial-automatically)
+
 ## Run the board demo
 
 Use the **Seeed Studio XIAO ESP32-S3 Sense** in Velxio, the simulator approved for this project. The repository contains the Nexus booking firmware and its repeatable serial demo. A separate handoff, **AskTheRoom-Velxio.zip**, contains the earlier verified serial sketch. [Firmware setup and demo scenarios](firmware/README.md), [Velxio editor](https://velxio.dev/editor/)

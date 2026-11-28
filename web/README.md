@@ -101,6 +101,8 @@ The local relay copies the automatic replay's O.1.09 status lines to Mira in the
 2. Open or reload one Velxio editor tab and load `Mira-XIAO-AutomaticReplay.merged.bin`. If the extension was just installed, reload existing tabs before loading the firmware.
 3. Open Mira locally at `http://localhost:5173/?serial-relay=1#/map` (use the port printed by Vite). Then start the replay in Velxio. The room opens automatically when Mira receives the first board result and updates at the second result.
 
+On 28 November 2026, Edge and Velxio passed both outcomes in a single run. Mira first showed Lena's confirmed study session, then showed Group 7's confirmed reservation after the prerecorded arrival. Once the extension and pages were ready, the run required no Serial commands, manual imports, or MQTT connection.
+
 The extension exchanges messages inside the browser. Its source matches the Velxio editor and loopback Mira. Keep one qualifying replay tab open so the source is unambiguous. Choose **Use browser simulation** to exit the relay for the current page session.
 
 ## Import a Velxio Serial snapshot

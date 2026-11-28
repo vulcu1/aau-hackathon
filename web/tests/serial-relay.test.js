@@ -9,11 +9,15 @@ const boot = 'Serial scenario started. O.1.09 is empty and reserved for Group 7.
 const start = 'Demo 1 of 2: An empty reserved room. Prerecorded camera input.';
 const claimed = 'Nexus O.1.09 | CLAIMED (Lena) | occupancy=EMPTY | input=replay';
 const kept = 'Nexus O.1.09 | CONFIRMED (Group 7) | occupancy=OCCUPIED | input=replay';
+const editorUrls = ['https://velxio.dev/editor', 'https://velxio.dev/editor/*'];
 
 test('the relay sends only the latest replay snapshot from Velxio to Mira', async () => {
+  const manifest = JSON.parse(readFileSync(new URL('../../tools/serial-relay/manifest.json', import.meta.url), 'utf8'));
+  assert.deepEqual(manifest.content_scripts.find(({ js }) => js.includes('velxio.js')).matches, editorUrls);
   let output = [boot, start, claimed].join('\n');
   let onRead;
   let onRequest;
+  let queriedUrls;
   const sender = { id: 'mira-extension' };
   runInNewContext(script('velxio'), {
     chrome: { runtime: { id: sender.id, onMessage: { addListener: (fn) => { onRead = fn; } } } },
@@ -24,7 +28,10 @@ test('the relay sends only the latest replay snapshot from Velxio to Mira', asyn
     chrome: {
       runtime: { onMessage: { addListener: (fn) => { onRequest = fn; } } },
       tabs: {
-        query: async () => [{ id: 1 }],
+        query: async ({ url }) => {
+          queriedUrls = Array.from(url);
+          return [{ id: 1 }];
+        },
         sendMessage: async (_id, message) => new Promise((resolve) => onRead(message, sender, resolve)),
       },
     },
@@ -45,6 +52,7 @@ test('the relay sends only the latest replay snapshot from Velxio to Mira', asyn
   });
   const request = { source: window, origin, data: { type: 'mira:request-velxio-replay' } };
   await onMessage(request);
+  assert.deepEqual(queriedUrls, editorUrls);
   output += `\nDemo 2 of 2: Someone arrives.\nClaim refused.\n${kept}`;
   await onMessage(request);
   output += `\n${boot}`;
