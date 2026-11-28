@@ -19,7 +19,7 @@ The generated `ProbeData.h` contains model weights and frame pixels and is exclu
 
 ## Run with the wide room videos
 
-The experiment uses [`ppl_coming.mp4`](../../data/ppl_coming.mp4) and [`ppl_leaving.mp4`](../../data/ppl_leaving.mp4), copied from `feature/web-firmware` at `64d0076`. With FFmpeg installed, run these PowerShell commands from the repo root.
+The experiment used [`ppl_coming.mp4`](../../data/ppl_coming.mp4) and `ppl_leaving.mp4`, copied from `feature/web-firmware` at `64d0076`. On 29 November 2026, `ppl_leaving.mp4` was removed from `data/` because no demo image uses it. To repeat the `leaving` samples below, restore a copy first. With FFmpeg installed, run these PowerShell commands from the repo root.
 
 ```powershell
 python firmware/PersonDetectionProbe/prepare_probe.py --room-tiles `
@@ -71,7 +71,8 @@ The hybrid method uses each part for what it does well. A comparison with the em
 [`evaluate_hybrid.py`](evaluate_hybrid.py) reproduces the board pipeline on the desktop. Each clip is sampled at 4 fps and compared with its own empty frame: the first frame for arrival and the last for departure. Frames are labelled empty for 0–3.5 s and occupied from 3.75 s in `ppl_coming.mp4`. They are labelled occupied through 10.0 s and empty from 10.25 s in `ppl_leaving.mp4`.
 
 ```sh
-python firmware/PersonDetectionProbe/evaluate_hybrid.py data/ppl_coming.mp4 data/ppl_leaving.mp4 --verbose
+python firmware/PersonDetectionProbe/evaluate_hybrid.py data/ppl_coming.mp4 --verbose
+# Add the path to a copy of ppl_leaving.mp4 to repeat the two-clip table below.
 ```
 
 | Method on the same 4 fps frames | Occupied confirmed | Person present but called empty | Empty confirmed |

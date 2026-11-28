@@ -11,7 +11,10 @@ ppl_coming is empty for 0-3.5 s and occupied from 3.75 s, ppl_leaving is occupie
 10.0 s and empty from 10.25 s.
 
     python -m pip install ai-edge-litert==2.1.6 flatbuffers Pillow numpy
-    python firmware/PersonDetectionProbe/evaluate_hybrid.py data/ppl_coming.mp4 data/ppl_leaving.mp4
+    python firmware/PersonDetectionProbe/evaluate_hybrid.py data/ppl_coming.mp4
+
+ppl_leaving.mp4 is no longer kept in data/ (the demo does not use it). Pass a copy of it as a second
+argument to repeat the two-clip results in the probe README.
 """
 
 import argparse
