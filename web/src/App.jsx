@@ -133,11 +133,6 @@ export default function App() {
     setPairing(code ? { code, session } : null);
   };
 
-<<<<<<< HEAD
-  const claim = (roomId, chat = false, minutes = 60) => {
-    if (roomId !== LIVE_ROOM || !state.board) {
-      dispatch({ type: 'BOOK', roomId, minutes, chat });
-=======
   const importBoardStatus = (serialSnapshot) => {
     relayEnabled.current = false;
     nextSession.current += 1;
@@ -146,12 +141,13 @@ export default function App() {
     show(LIVE_ROOM);
   };
 
-  const claim = (roomId, chat = false) => {
+  const claim = (roomId, chat = false, minutes = 60) => {
     if (roomId !== LIVE_ROOM || !state.board) {
-      dispatch({ type: 'BOOK', roomId, minutes: 60, chat });
+      dispatch({ type: 'BOOK', roomId, minutes, chat });
+    } else if (state.board.relay) {
+      dispatch({ type: 'CLAIM_FEEDBACK', roomId, chat, text: 'The Velxio replay runs the claim on the XIAO.' });
     } else if (state.board.manual) {
       dispatch({ type: 'CLAIM_FEEDBACK', roomId, chat, text: 'Send cq in Velxio Serial to attempt the claim and import the result.' });
->>>>>>> 9c89c5e3441ad74c22bffcda7d78cf18db508a75
     } else if (state.user === 'lena') {
       claimOnBoard(state.board.session, chat);
     } else {

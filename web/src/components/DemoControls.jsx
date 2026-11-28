@@ -1,11 +1,8 @@
 import { useState } from 'react';
 import { ROOM_BY_ID, roomCode, fmt, vibe } from '../sim/engine.js';
 import { createInitialState, LIVE_ROOM } from '../sim/seed.js';
-<<<<<<< HEAD
-import Icon from './Icon.jsx';
-=======
 import { parseSerialSnapshot } from '../board/serial.js';
->>>>>>> 9c89c5e3441ad74c22bffcda7d78cf18db508a75
+import Icon from './Icon.jsx';
 
 // roomControls: show the sensor buttons for the room selected on the map (off on pages without the map).
 export default function DemoControls({ state, dispatch, selected, onPairBoard, onImportBoard, relayWaiting, roomControls = true }) {
@@ -86,15 +83,10 @@ export default function DemoControls({ state, dispatch, selected, onPairBoard, o
           {relayWaiting && <span className="hint" role="status">Waiting for the first Velxio replay result</span>}
           {state.board ? (
             <>
-<<<<<<< HEAD
-              <span className="hint" role="status">{state.board.error || (state.board.snapshot ? 'XIAO connected' : 'Waiting for XIAO')}</span>
-              <button className="btn small" onClick={() => onPairBoard(null)}><Icon name="unlink" size={15} />Use browser simulation</button>
-=======
               <span className="hint" role="status">{state.board.relay ? 'Velxio replay relayed' :
                 state.board.manual ? 'Serial snapshot imported' :
                 state.board.error || (state.board.snapshot ? 'XIAO connected' : 'Waiting for XIAO')}</span>
-              <button className="btn small" onClick={() => onPairBoard(null)}>Use browser simulation</button>
->>>>>>> 9c89c5e3441ad74c22bffcda7d78cf18db508a75
+              <button className="btn small" onClick={() => onPairBoard(null)}><Icon name="unlink" size={15} />Use browser simulation</button>
             </>
           ) : (
             <form className="board-pair" onSubmit={(event) => {
