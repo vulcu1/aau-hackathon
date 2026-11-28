@@ -39,6 +39,85 @@ export function roomCode(id) {
 export const fmt = (t) =>
   new Date(t).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit', hour12: false });
 
+// ---------- Calendar ----------
+// Bookings: 30 min to 4 h, starting on the half hour, 08:00–22:00, up to 14 days ahead.
+export const MIN_BOOKING_MIN = 30;
+export const MAX_BOOKING_MIN = 240;
+export const SLOT_MIN = 30;
+export const OPEN_HOUR = 8;
+export const CLOSE_HOUR = 22;
+export const BOOKING_DAYS = 14;
+export const DURATIONS = [30, 60, 90, 120, 180, 240];
+
+const atHour = (t, h) => {
+  const d = new Date(t);
+  d.setHours(h, 0, 0, 0);
+  return d.getTime();
+};
+export const dayStart = (t) => atHour(t, 0);
+export const openOf = (t) => atHour(t, OPEN_HOUR);
+export const closeOf = (t) => atHour(t, CLOSE_HOUR);
+export const sameDay = (a, b) => dayStart(a) === dayStart(b);
+export function addDays(t, n) {
+  const d = new Date(dayStart(t));
+  d.setDate(d.getDate() + n);
+  return d.getTime();
+}
+
+export function dayLabel(t, now) {
+  if (sameDay(t, now)) return 'Today';
+  if (sameDay(t, addDays(now, 1))) return 'Tomorrow';
+  return new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+// "16:30" today, "tomorrow 09:00", or "Tue 2 Dec, 09:00".
+export function fmtWhen(t, now) {
+  if (sameDay(t, now)) return fmt(t);
+  if (sameDay(t, addDays(now, 1))) return `tomorrow ${fmt(t)}`;
+  return `${dayLabel(t, now)}, ${fmt(t)}`;
+}
+
+export const durationLabel = (m) => (m < 60 ? `${m} min` : `${m / 60} h`.replace('.5 h', '½ h'));
+
+// Why a booking of roomId from start to end is not allowed, or null when it is.
+export function bookingProblem(state, { roomId, start, end, ignoreId, advance = true }) {
+  const room = ROOM_BY_ID[roomId];
+  if (!room?.bookable) return 'This room cannot be booked.';
+  if (state.board && roomId === LIVE_ROOM) return 'O.1.09 is booked through the XIAO while Mira follows the board.';
+  const minutes = Math.round((end - start) / MIN);
+  if (minutes < MIN_BOOKING_MIN) return 'Bookings are at least 30 minutes.';
+  if (minutes > MAX_BOOKING_MIN) return 'Bookings can be at most 4 hours.';
+  if (advance) {
+    if (start < state.now) return 'That time has already passed.';
+    if (new Date(start).getMinutes() % SLOT_MIN) return 'Bookings start on the hour or half hour.';
+    if (start >= addDays(state.now, BOOKING_DAYS + 1)) return `You can book up to ${BOOKING_DAYS} days ahead.`;
+  }
+  if (start < openOf(start)) return `Rooms open at ${String(OPEN_HOUR).padStart(2, '0')}:00.`;
+  if (end > closeOf(start)) return `Bookings end by ${CLOSE_HOUR}:00.`;
+  const clash = state.bookings.find((b) => b.roomId === roomId && b.id !== ignoreId && ACTIVE(b) && b.start < end && start < b.end);
+  if (clash) return `${clash.by} has it ${fmtWhen(clash.start, state.now)}–${fmt(clash.end)}.`;
+  return null;
+}
+
+export function bookingsForDay(state, roomId, day) {
+  return state.bookings
+    .filter((b) => b.roomId === roomId && ACTIVE(b) && sameDay(b.start, day))
+    .sort((a, b) => a.start - b.start);
+}
+
+// Extend a booking of the current user by `minutes`, or explain why not.
+export function extendProblem(state, booking, minutes) {
+  if (!booking || booking.by !== USERS[state.user].name) return 'Only the booker can extend this booking.';
+  if (!['active', 'checked_in'].includes(booking.status)) return 'Only active bookings can be extended.';
+  if (booking.end <= state.now) return 'This booking has ended.';
+  return bookingProblem(state, { roomId: booking.roomId, start: booking.start, end: booking.end + minutes * MIN, ignoreId: booking.id, advance: false });
+}
+
+// "until 16:30" when the next booking is today; otherwise the room is free for the rest of the day.
+export function freeUntilText(state, st) {
+  return st.next && sameDay(st.next.start, state.now) ? `until ${fmt(st.next.start)}` : 'for the rest of the day';
+}
+
 const people = (n) => `${n} ${n === 1 ? 'person' : 'people'}`;
 const ev = (t, roomId, text, kind = 'info') => ({ id: `${t}-${roomId}-${Math.random().toString(36).slice(2, 7)}`, t, roomId, text, kind });
 
@@ -128,7 +207,7 @@ export function explain(state, roomId) {
   if (st.board) return explainBoardRoom(st);
   const s = state.sensors[roomId];
   const out = [];
-  const until = st.next ? `until ${fmt(st.next.start)}` : 'for the rest of the day';
+  const until = freeUntilText(state, st);
 
   switch (st.kind) {
     case 'occupied':
@@ -330,7 +409,10 @@ export function reducer(state, action) {
       const by = USERS[state.user].name;
       const start = state.now;
       const next = nextBooking(state, action.roomId);
-      const end = Math.min(start + (action.minutes ?? 60) * MIN, next ? next.start : Infinity);
+      const wanted = Math.min(Math.max(action.minutes ?? 60, MIN_BOOKING_MIN), MAX_BOOKING_MIN);
+      const end = Math.min(start + wanted * MIN, next ? next.start : Infinity, closeOf(start));
+      const problem = bookingProblem(state, { roomId: action.roomId, start, end, advance: false });
+      if (problem) return withClaimFeedback(state, action.roomId, `${roomCode(action.roomId)} can't be claimed now. ${problem}`, false, action.chat);
       const booking = { id: `b-${start}`, roomId: action.roomId, by, title: 'Study session', start, end, status: 'active', confirmedAt: start };
       const nextState = {
         ...state,
@@ -345,6 +427,46 @@ export function reducer(state, action) {
       if (!b || (state.board && b.roomId === LIVE_ROOM)) return state;
       const bookings = state.bookings.map((b) => (b.id === action.bookingId ? { ...b, status: 'active', confirmedAt: state.now, warnedAt: null } : b));
       return { ...state, bookings, events: [ev(state.now, b.roomId, `${b.by} replied: "Yes, we're coming." Timer restarted.`), ...state.events] };
+    }
+
+    case 'RESERVE': {
+      const start = action.start;
+      const end = start + action.minutes * MIN;
+      const problem = bookingProblem(state, { roomId: action.roomId, start, end });
+      if (problem) return { ...state, bookingFeedback: { roomId: action.roomId, text: problem, ok: false } };
+      const by = USERS[state.user].name;
+      const booking = { id: `b-${state.now}-${state.bookings.length}`, roomId: action.roomId, by, title: action.title || 'Study session', start, end, status: 'active' };
+      const when = `${fmtWhen(start, state.now)}–${fmt(end)}`;
+      return {
+        ...state,
+        bookings: [...state.bookings, booking],
+        bookingFeedback: { roomId: action.roomId, bookingId: booking.id, text: `Booked ${roomCode(action.roomId)} for ${by}, ${when}.`, ok: true },
+        events: [ev(state.now, action.roomId, `${by} booked the room for ${when}.`, 'info'), ...state.events],
+      };
+    }
+
+    case 'EXTEND': {
+      const b = state.bookings.find((x) => x.id === action.bookingId);
+      const problem = extendProblem(state, b, action.minutes);
+      if (problem) return { ...state, bookingFeedback: { roomId: b?.roomId, bookingId: action.bookingId, text: problem, ok: false } };
+      const end = b.end + action.minutes * MIN;
+      return {
+        ...state,
+        bookings: state.bookings.map((x) => (x.id === b.id ? { ...x, end } : x)),
+        bookingFeedback: { roomId: b.roomId, bookingId: b.id, text: `${roomCode(b.roomId)} is now booked until ${fmt(end)}.`, ok: true },
+        events: [ev(state.now, b.roomId, `${b.by} extended the booking until ${fmt(end)}.`, 'info'), ...state.events],
+      };
+    }
+
+    case 'CANCEL': {
+      const b = state.bookings.find((x) => x.id === action.bookingId);
+      if (!b || b.by !== USERS[state.user].name || !ACTIVE(b) || b.start <= state.now || (state.board && b.roomId === LIVE_ROOM)) return state;
+      return {
+        ...state,
+        bookings: state.bookings.map((x) => (x.id === b.id ? { ...x, status: 'cancelled', cancelledAt: state.now } : x)),
+        bookingFeedback: { roomId: b.roomId, bookingId: b.id, text: `Cancelled ${roomCode(b.roomId)}, ${fmtWhen(b.start, state.now)}. The slot is free for others.`, ok: true },
+        events: [ev(state.now, b.roomId, `${b.by} cancelled the booking for ${fmtWhen(b.start, state.now)}.`, 'info'), ...state.events],
+      };
     }
 
     case 'RELEASE': {

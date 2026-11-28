@@ -47,39 +47,33 @@ export default function Dashboard({ state, dispatch, floor, setFloor, selected, 
 
   return (
     <>
-      <header className="top">
-        <div className="brand">
-          <p className="kicker">
-            <span className="caret">&gt;</span> campus_compile · challenge_01 · infineon
+      <header className="page-head">
+        <div>
+          <h1 className="page-title">Find a room</h1>
+          <p className="page-sub">
+            Nexus, live at <time>{fmt(state.now)}</time>. Colours show what is really happening in each room, not just what the calendar says.
           </p>
-          <h1>
-            Mira<em>.</em>
-          </h1>
-          <p className="lede">Booked is not the same as used. Find a free room at Nexus, see ghost bookings, and get your things back.</p>
         </div>
         <div className="who">
-          <span className="eyebrow">viewing as</span>
-          <div className="seg" role="group" aria-label="Viewing as">
+          <span className="who-label" id="who-label">Viewing as</span>
+          <div className="seg" role="group" aria-labelledby="who-label">
             {Object.values(USERS).map((u) => (
-              <button key={u.id} className={state.user === u.id ? 'on' : ''} aria-pressed={state.user === u.id} onClick={() => dispatch({ type: 'SET_USER', user: u.id })}>
+              <button key={u.id} aria-pressed={state.user === u.id} onClick={() => dispatch({ type: 'SET_USER', user: u.id })}>
                 {u.name}
                 <small>{u.role}</small>
               </button>
             ))}
           </div>
-          <span className="now">
-            Nexus · <b>{fmt(state.now)}</b>
-          </span>
         </div>
       </header>
 
       <main className="grid">
         <section className="map-card">
           <div className="map-top">
-            <p className="map-title">Nexus · Floor {floor}</p>
+            <p className="map-title">Floor {floor} <span>· Nexus</span></p>
             <div className="floors" role="group" aria-label="Floor">
               {FLOORS.map((f) => (
-                <button key={f.n} className={floor === f.n ? 'on' : ''} onClick={() => setFloor(f.n)} aria-label={f.label} aria-pressed={floor === f.n}>
+                <button key={f.n} onClick={() => setFloor(f.n)} aria-label={f.label} aria-pressed={floor === f.n}>
                   {f.n}
                 </button>
               ))}
@@ -105,12 +99,12 @@ export default function Dashboard({ state, dispatch, floor, setFloor, selected, 
                 aria-selected={tab === t.id}
                 aria-controls="side-panel"
                 tabIndex={tab === t.id ? 0 : -1}
-                className={tab === t.id ? 'on' : ''}
                 onClick={() => setTab(t.id)}
               >
-                {t.label} {t.id === 'bookings' && warnings > 0 && <span className="dot" aria-label={`${warnings} new`}>{warnings}</span>}
+                {t.label}{t.id === 'bookings' && warnings > 0 && <span className="dot" aria-label={`${warnings} new`}>{warnings}</span>}
               </button>
             ))}
+            <span className="tab-indicator" aria-hidden="true" style={{ '--i': TABS.findIndex((t) => t.id === tab) }} />
           </div>
           <div className="side-body" id="side-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
             {tab === 'assistant' && <Assistant state={state} dispatch={dispatch} onShow={show} onClaim={claim} />}

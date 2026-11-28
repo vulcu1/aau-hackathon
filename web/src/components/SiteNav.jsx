@@ -1,17 +1,19 @@
 import { USERS } from '../sim/engine.js';
 import { href } from '../router.js';
+import Icon from './Icon.jsx';
 
 const LINKS = [
   { path: '/', label: 'Home' },
   { path: '/map', label: 'Find a room' },
   { path: '/lost-found', label: 'Lost & found' },
+  { path: '/about', label: 'About Mira' },
 ];
 
 export default function SiteNav({ path, state, signedIn, notices, onSignOut, onOpenBookings }) {
   const me = USERS[state.user];
   return (
     <nav className="site-nav" aria-label="Main">
-      <a className="nav-logo" href={href('/')}>
+      <a className="nav-logo" href={href('/')} aria-label="Mira home">
         Mira<em>.</em>
       </a>
       <ul className="nav-links">
@@ -25,7 +27,7 @@ export default function SiteNav({ path, state, signedIn, notices, onSignOut, onO
       </ul>
       <div className="nav-account">
         {state.board && (
-          <span className={`nav-live ${state.board.snapshot ? 'on' : ''}`}>
+          <span className={`nav-live ${state.board.snapshot ? 'on' : ''}`} role="status">
             {state.board.snapshot ? 'XIAO live' : 'XIAO offline'}
           </span>
         )}
@@ -36,7 +38,10 @@ export default function SiteNav({ path, state, signedIn, notices, onSignOut, onO
               {me.name}
               {notices > 0 && <span className="dot" aria-label={`${notices} notices`}>{notices}</span>}
             </a>
-            <button className="nav-out" onClick={onSignOut}>Sign out</button>
+            <button className="btn quiet small" onClick={onSignOut} aria-label="Sign out">
+              <Icon name="signOut" size={17} />
+              <span className="sign-out-text">Sign out</span>
+            </button>
           </>
         ) : (
           path !== '/login' && <a className="btn small primary" href={href('/login')}>Sign in</a>

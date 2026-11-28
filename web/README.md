@@ -32,6 +32,8 @@ The simulation, clock and XIAO pairing live in `App.jsx`, so they keep running w
 - **Floor map (floors 0, 1, 2):** rooms are coloured like the Infineon slide: red = occupied, dashed = ghost booking, pale red = booked but nobody there yet, white = free, brown = open area, grey = not bookable. Click a room for details.
 - **Assistant tab:** ask things like "I need a quiet room for 2, now", "Why is O.1.09 marked?", "I lost my water bottle", "Where can we hang out?". It answers with a room, explains why, and offers a **Claim** button.
 - **Room tab:** status, people, noise, seats, the current booking, a plain-language "Why?", and the room's story (timeline).
+- **Book ahead (Room tab):** pick a day (today plus 14 days), a half-hour start time and a duration from 30 min to 4 h. A timeline shows the day's bookings; taken times are disabled with the reason. Opening hours 08:00–22:00. Claiming a free room now uses the same limits.
+- **My bookings:** grouped into Now, Upcoming (by day) and Earlier today, with **+30 min**, **+1 h**, **Cancel** (future) and **End now** (current). Extensions stop at 4 h or at the next booking. While the XIAO is paired, O.1.09 is booked through the board and its calendar is read-only.
 - **My bookings tab + "Viewing as" switch:** switch to **Group 7** to see the booker's side: the "Are you still coming?" notification with **Yes, we're coming** / **Release the room**.
 - **Demo controls (bottom bar):** clock, pause, speed, +5 min, "3 people enter / everyone leaves" for the selected room, and reset.
 

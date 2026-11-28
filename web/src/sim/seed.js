@@ -12,6 +12,14 @@ const at = (h, m) => {
   return d.getTime();
 };
 
+// A time `days` from today, for the advance calendar.
+const onDay = (days, h, m = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  d.setHours(h, m, 0, 0);
+  return d.getTime();
+};
+
 export function createInitialState() {
   const sensors = {};
   for (const r of ROOMS) {
@@ -56,6 +64,17 @@ export function createInitialState() {
     { id: 'b10', roomId: 'O.0.meeting-room', by: 'Student council', title: 'Council meeting', start: at(15, 0), end: at(16, 0), status: 'active' },
     { id: 'b11', roomId: 'O.0.event-room', by: 'Hackathon team', title: 'Pitch night', start: at(18, 0), end: at(22, 0), status: 'active' },
     { id: 'b12', roomId: 'O.1.09', by: 'Faculty board', title: 'Board meeting', start: at(16, 30), end: at(18, 0), status: 'active' },
+    // The coming two weeks (advance bookings)
+    { id: 'f1', roomId: 'O.1.15', by: 'Lena', title: 'Exam prep', start: onDay(1, 10), end: onDay(1, 12), status: 'active' },
+    { id: 'f2', roomId: 'O.1.04', by: 'Lena', title: 'Thesis writing', start: onDay(5, 14), end: onDay(5, 15, 30), status: 'active' },
+    { id: 'f3', roomId: 'O.1.09', by: 'Group 7', title: 'Project meeting', start: onDay(1, 14), end: onDay(1, 16), status: 'active' },
+    { id: 'f4', roomId: 'O.1.09', by: 'Group 7', title: 'Project meeting', start: onDay(7, 14), end: onDay(7, 16), status: 'active' },
+    { id: 'f5', roomId: 'O.1.01', by: 'Anna', title: 'Tutorial', start: onDay(1, 9), end: onDay(1, 11), status: 'active' },
+    { id: 'f6', roomId: 'O.1.02', by: 'Marco', title: 'Exam study', start: onDay(1, 15), end: onDay(1, 16, 30), status: 'active' },
+    { id: 'f7', roomId: 'O.2.05', by: 'Study group B', title: 'Statistics', start: onDay(2, 13), end: onDay(2, 17), status: 'active' },
+    { id: 'f8', roomId: 'O.0.meeting-room', by: 'Student council', title: 'Council meeting', start: onDay(3, 10), end: onDay(3, 11, 30), status: 'active' },
+    { id: 'f9', roomId: 'O.1.09', by: 'Faculty board', title: 'Board meeting', start: onDay(9, 16, 30), end: onDay(9, 18), status: 'active' },
+    { id: 'f10', roomId: 'O.2.22', by: 'Max', title: 'Presentation practice', start: onDay(4, 11), end: onDay(4, 12), status: 'active' },
   ];
 
   const events = [

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 // Hash routes keep the app a static site: Vercel and `vite preview` need no rewrites.
 export const ROUTES = {
   '/': 'Home',
   '/map': 'Find a room',
   '/lost-found': 'Lost & found',
+  '/about': 'About Mira',
   '/login': 'Sign in',
 };
 
@@ -17,8 +19,15 @@ export function useRoute() {
   const [path, setPath] = useState(currentPath);
   useEffect(() => {
     const onChange = () => {
-      setPath(currentPath());
-      window.scrollTo(0, 0);
+      const next = currentPath();
+      const swap = () => {
+        window.scrollTo(0, 0);
+        flushSync(() => setPath(next));
+      };
+      // Cross-fade between pages where the browser supports it; instant otherwise.
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (document.startViewTransition && !calm) document.startViewTransition(swap);
+      else swap();
     };
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);

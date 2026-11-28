@@ -10,6 +10,7 @@ import Dashboard from './pages/Dashboard.jsx';
 import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
 import LostFound from './pages/LostFound.jsx';
+import About from './pages/About.jsx';
 
 const SESSION_KEY = 'mira-session-v1';
 
@@ -99,9 +100,9 @@ export default function App() {
     setPairing(code ? { code, session } : null);
   };
 
-  const claim = (roomId, chat = false) => {
+  const claim = (roomId, chat = false, minutes = 60) => {
     if (roomId !== LIVE_ROOM || !state.board) {
-      dispatch({ type: 'BOOK', roomId, minutes: 60, chat });
+      dispatch({ type: 'BOOK', roomId, minutes, chat });
     } else if (state.user === 'lena') {
       claimOnBoard(state.board.session, chat);
     } else {
@@ -120,6 +121,7 @@ export default function App() {
       {path === '/' && <Home state={state} onShow={show} />}
       {path === '/login' && <Login state={state} signedIn={signedIn} onSignIn={signIn} />}
       {path === '/lost-found' && <LostFound state={state} dispatch={dispatch} onShow={show} />}
+      {path === '/about' && <About />}
       {path === '/map' && (
         <Dashboard
           state={state}

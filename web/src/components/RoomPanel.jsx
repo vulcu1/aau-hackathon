@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { ROOM_BY_ID, roomStatus, quietStudyStatus, explain, roomTitle, fmt, USERS } from '../sim/engine.js';
+import { ROOM_BY_ID, roomStatus, quietStudyStatus, explain, roomTitle, fmt, fmtWhen, USERS, closeOf, sameDay, durationLabel } from '../sim/engine.js';
+import ReserveForm from './ReserveForm.jsx';
 import { LIVE_ROOM } from '../sim/seed.js';
 import { canOfferClaim } from '../board/status.js';
 import { FOUND_ITEM_MAX, FOUND_LOCATION_MAX, foundDetails } from '../sim/lostItems.js';
+import Icon from './Icon.jsx';
 
 const KIND_LABEL = {
   free: 'Free now',
@@ -38,11 +40,35 @@ function FoundItemForm({ reports, roomId, dispatch }) {
       setWhere('');
     }}>
       <h3>Report a found item</h3>
-      {posted && <p role="status">Report saved.{posted.notifyUser && ` ${USERS[posted.notifyUser].name} has an in-app notice.`}</p>}
+      {posted && <p className="notice ok" role="status"><Icon name="check" /><span>Report saved.{posted.notifyUser && ` ${USERS[posted.notifyUser].name} has an in-app notice.`}</span></p>}
       <label>Item<input value={item} onChange={(event) => setItem(event.target.value)} maxLength={FOUND_ITEM_MAX} required placeholder="Blue notebook" /></label>
       <label>Where to find it<input value={where} onChange={(event) => setWhere(event.target.value)} maxLength={FOUND_LOCATION_MAX} required placeholder="At the front desk" /></label>
-      <button className="btn ghost" disabled={!details}>Save report</button>
+      <button className="btn" disabled={!details}>Save report</button>
     </form>
+  );
+}
+
+// Claim a free room from now: 30 min to 4 h, capped by the next booking today and closing time.
+function ClaimNow({ state, st, roomId, me, onClaim }) {
+  const [minutes, setMinutes] = useState(60);
+  const limit = Math.min(st.next && sameDay(st.next.start, state.now) ? st.next.start : Infinity, closeOf(state.now));
+  const room = Math.floor((limit - state.now) / 60_000);
+  const options = [30, 60, 120, 240].filter((m) => m <= room || m === 30);
+  const pick = Math.min(minutes, Math.max(30, room));
+  const until = Math.min(state.now + pick * 60_000, limit);
+  if (room < 30) return <p className="notice"><Icon name="info" /><span>Less than 30 minutes free before the next booking.</span></p>;
+  return (
+    <div className="claim-now">
+      <div className="seg compact" role="group" aria-label="Claim for">
+        {options.map((m) => (
+          <button key={m} type="button" aria-pressed={pick === m} onClick={() => setMinutes(m)}>{durationLabel(m)}</button>
+        ))}
+      </div>
+      <button className="btn primary big" onClick={() => onClaim(roomId, false, pick)}>
+        Claim now as {me}, until {fmt(until)}
+        <Icon name="arrowRight" className="go" />
+      </button>
+    </div>
   );
 }
 
@@ -83,11 +109,13 @@ export default function RoomPanel({ state, roomId, onClaim, dispatch }) {
     <div className="room-panel">
       <div className="room-head">
         <div>
-          <p className="eyebrow">
-            floor {room.floor} · {TYPE_LABEL[room.type] || room.type}
-            {roomId === LIVE_ROOM && <span className="live-chip">{st.board ? st.snapshot ? 'XIAO board' : 'Board offline' : 'Simulated'}</span>}
-          </p>
           <h2>{roomTitle(roomId)}</h2>
+          <p className="room-meta">
+            <span>Floor {room.floor} · {TYPE_LABEL[room.type] || room.type}</span>
+            {roomId === LIVE_ROOM && (
+              <span className={`live-chip ${st.board && st.snapshot ? '' : 'off'}`}>{st.board ? st.snapshot ? 'XIAO board' : 'Board offline' : 'Simulated'}</span>
+            )}
+          </p>
         </div>
         <span className={`status-chip chip-${st.kind}`}>{st.board && st.kind === 'booked' ? 'Booked' : KIND_LABEL[st.kind]}</span>
       </div>
@@ -128,7 +156,7 @@ export default function RoomPanel({ state, roomId, onClaim, dispatch }) {
                   </>
                 ) : st.next ? (
                   <>
-                    none now<small>next {fmt(st.next.start)}</small>
+                    none now<small>next {fmtWhen(st.next.start, state.now)}</small>
                   </>
                 ) : (
                   'none today'
@@ -140,38 +168,50 @@ export default function RoomPanel({ state, roomId, onClaim, dispatch }) {
       )}
 
       <div className="why">
-        <h3>Why?</h3>
+        <h3>Why this status</h3>
         {lines.map((l, i) => (
           <p key={i}>{l}</p>
         ))}
       </div>
 
       {canOfferClaim(state, st) && (
-        <button className="btn primary" onClick={() => onClaim(roomId)}>
-          {st.board ? 'Claim as Lena' : `Claim for 1 hour as ${me}`}
-        </button>
+        st.board ? (
+          <button className="btn primary big" onClick={() => onClaim(roomId)}>
+            Claim as Lena
+            <Icon name="arrowRight" className="go" />
+          </button>
+        ) : (
+          <ClaimNow state={state} st={st} roomId={roomId} me={me} onClaim={onClaim} />
+        )
       )}
-      {st.board && state.board.claimPending && <p role="status">Checking your claim with the XIAO…</p>}
+      {st.board && state.board.claimPending && <p className="notice" role="status"><Icon name="board" />Checking your claim with the XIAO…</p>}
       {state.claimFeedback?.roomId === roomId && (st.board || state.claimFeedback.kind === st.kind) && (
-        <p className="notice" role="status">{state.claimFeedback.text}</p>
+        <p className={`notice ${state.claimFeedback.ok ? 'ok' : ''}`} role="status">
+          <Icon name={state.claimFeedback.ok ? 'check' : 'info'} />
+          <span>{state.claimFeedback.text}</span>
+        </p>
       )}
       {st.kind === 'ghost' && !st.board && (
         <div className="notice">
-          Waiting for {st.booking.by} to reply. If they don't, you can claim it at <b>{fmt(st.releaseAt)}</b>.
+          <Icon name="bell" />
+          <span>Waiting for {st.booking.by} to reply. If they don't, you can claim it at <b>{fmt(st.releaseAt)}</b>.</span>
         </div>
       )}
+
+      {/* Keys must differ from FoundItemForm's (also per room): siblings with equal keys leave stale copies on screen. */}
+      {room.bookable && <ReserveForm key={`reserve-${roomId}`} state={state} roomId={roomId} dispatch={dispatch} />}
 
       <QuietStudy study={quietStudyStatus(state, roomId)} user={state.user} roomId={roomId} dispatch={dispatch} />
 
       {lost.length > 0 && (
         <div className="lost">
-          <h3>Lost items here</h3>
+          <h3>Found in this room</h3>
           {lost.map((l) => (
             <p key={l.id}><b>{l.item}</b> · {l.where}. {l.source === 'report' ? `Reported at ${fmt(l.foundAt)}` : 'Sample listing'}.</p>
           ))}
         </div>
       )}
-      {room.clickable && <FoundItemForm key={roomId} reports={lost} roomId={roomId} dispatch={dispatch} />}
+      {room.clickable && <FoundItemForm key={`found-${roomId}`} reports={lost} roomId={roomId} dispatch={dispatch} />}
 
       {events.length > 0 && (
         <div className="timeline">

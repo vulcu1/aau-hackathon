@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import { GEOMETRY, CORE, shapeCenter, shapeBox } from '../data/geometry.js';
 import { ROOMS, roomStatus, roomCode } from '../sim/engine.js';
 import { LIVE_ROOM } from '../sim/seed.js';
@@ -60,6 +60,9 @@ function Shape({ shape, className }) {
 
 export default function FloorMap({ state, floor, selected, onSelect }) {
   const compact = useCompact();
+  // Remember each room's last status so a change can play the ripple once.
+  const lastKind = useRef({});
+  const changes = useRef({});
   const rooms = ROOMS.filter((r) => r.floor === floor && GEOMETRY[r.id]).sort(
     (a, b) => (ORDER[a.type] ?? 9) - (ORDER[b.type] ?? 9)
   );
@@ -95,6 +98,11 @@ export default function FloorMap({ state, floor, selected, onSelect }) {
         const g = GEOMETRY[room.id];
         const st = roomStatus(state, room.id);
         const { cls, sub } = styleFor(room, st);
+        const before = lastKind.current[room.id];
+        if (before && before !== st.kind && room.clickable) changes.current[room.id] = { at: Date.now(), kind: st.kind };
+        lastKind.current[room.id] = st.kind;
+        const change = changes.current[room.id];
+        const fresh = change && Date.now() - change.at < 1600;
         const clickable = room.clickable;
         const isSel = selected === room.id;
         const [cx, cy] = g.labelAt || shapeCenter(g.shapes[0]);
@@ -112,7 +120,7 @@ export default function FloorMap({ state, floor, selected, onSelect }) {
         return (
           <g
             key={room.id}
-            className={`room ${cls} ${clickable ? 'clickable' : ''} ${isSel ? 'selected' : ''}`}
+            className={`room ${cls} ${clickable ? 'clickable' : ''} ${isSel ? 'selected' : ''} ${fresh ? 'changed' : ''}`}
             onClick={clickable ? () => onSelect(room.id) : undefined}
             onKeyDown={clickable ? (e) => activate(e, room.id) : undefined}
             tabIndex={clickable ? 0 : undefined}
@@ -141,11 +149,15 @@ export default function FloorMap({ state, floor, selected, onSelect }) {
                 {sub}
               </text>
             )}
+            {fresh && g.shapes.map((s, i) => {
+              const b = shapeBox(s);
+              return <rect key={`${change.at}-${i}`} className={`ripple ripple-${change.kind}`} x={b.x} y={b.y} width={b.w} height={b.h} rx="4" />;
+            })}
             {room.id === LIVE_ROOM && st.snapshot && (
               <g className="live-badge" transform={`translate(${box.x + 14} ${box.y + 16})${compact ? ' scale(1.7)' : ''}`}>
-                <rect x="0" y="0" width="128" height="26" rx="13" />
-                <circle cx="15" cy="13" r="5" />
-                <text x="27" y="14" dominantBaseline="middle">XIAO BOARD</text>
+                <rect x="0" y="0" width="100" height="28" rx="14" />
+                <circle cx="16" cy="14" r="5" />
+                <text x="28" y="15" dominantBaseline="middle">XIAO live</text>
               </g>
             )}
           </g>
@@ -170,11 +182,17 @@ export default function FloorMap({ state, floor, selected, onSelect }) {
             <title>{`Found item in ${roomCode(item.roomId)}`}</title>
             {!reportPin && !item.small && <text x={x} y={y - 30} textAnchor="middle">found item</text>}
             <circle cx={x} cy={y} r={radius} />
+            <circle className="pin-core" cx={x} cy={y} r={radius * 0.38} />
           </g>
         );
       })}
 
-      {!compact && <text className="compass" x="1030" y="-10" textAnchor="end">N ↑</text>}
+      {!compact && (
+        <g className="compass" transform="translate(1004 -36)" aria-hidden="true">
+          <path d="M12 3l5 16-5-3.5L7 19z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+          <text x="-6" y="16" textAnchor="end">N</text>
+        </g>
+      )}
     </svg>
   );
 }

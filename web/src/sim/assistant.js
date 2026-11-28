@@ -2,7 +2,7 @@
 // Later this can be swapped for an LLM that calls the same functions as tools
 // (get_room_status, explain, find_rooms, claim_room), see web/README.md.
 
-import { ROOMS, ROOM_BY_ID, roomStatus, quietStudyStatus, explain, roomCode, roomTitle, fmt, USERS } from './engine.js';
+import { ROOMS, ROOM_BY_ID, roomStatus, quietStudyStatus, explain, roomCode, roomTitle, fmt, USERS, sameDay, freeUntilText } from './engine.js';
 import { canOfferClaim } from '../board/status.js';
 
 const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
@@ -35,9 +35,9 @@ function findMentionedRoom(text) {
   return null;
 }
 
-function freeUntil(st) {
+function freeUntil(state, st) {
   if (st.board) return 'available now';
-  return st.next ? `free until ${fmt(st.next.start)}` : 'free for the rest of the day';
+  return `free ${freeUntilText(state, st)}`;
 }
 
 function quietPriority(status) {
@@ -56,8 +56,9 @@ function findRooms(state, { size, floor, quiet }) {
     .sort((a, b) => {
       if (quiet && quietPriority(a.st) !== quietPriority(b.st)) return quietPriority(a.st) - quietPriority(b.st);
       // Prefer rooms that stay free longer, then smaller rooms that still fit (leave big rooms for groups).
-      const fa = a.st.next ? a.st.next.start : Infinity;
-      const fb = b.st.next ? b.st.next.start : Infinity;
+      const today = (st) => (st.next && sameDay(st.next.start, state.now) ? st.next.start : Infinity);
+      const fa = today(a.st);
+      const fb = today(b.st);
       if (fa !== fb) return fb - fa;
       return a.r.seats - b.r.seats;
     });
@@ -149,12 +150,12 @@ export function answer(state, raw) {
     if (free.length) {
       const best = free[0];
       parts.push(
-        `${roomTitle(best.r.id)} (floor ${best.r.floor}) is ${freeUntil(best.st)}. About ${best.r.seats} seats${size ? `, fits ${size}` : ''}. Nobody is inside right now.`
+        `${roomTitle(best.r.id)} (floor ${best.r.floor}) is ${freeUntil(state, best.st)}. About ${best.r.seats} seats${size ? `, fits ${size}` : ''}. Nobody is inside right now.`
       );
       if (quiet) parts.push(soundExplanation(best.st));
       if (canOfferClaim(state, best.st)) actions.push({ type: 'claim', roomId: best.r.id, label: `Claim ${roomCode(best.r.id)}` });
       actions.push({ type: 'show', roomId: best.r.id, label: 'Show on map' });
-      if (free[1]) parts.push(`Alternative: ${roomTitle(free[1].r.id)}, ${freeUntil(free[1].st)}.`);
+      if (free[1]) parts.push(`Alternative: ${roomTitle(free[1].r.id)}, ${freeUntil(state, free[1].st)}.`);
     }
     if (ghosts.length) {
       const g = ghosts[0];
