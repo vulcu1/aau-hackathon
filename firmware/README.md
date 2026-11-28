@@ -72,6 +72,34 @@ The automatic build uses prerecorded JPEGs and the normal booking rules. To rebu
 
 On 28 November 2026, this image compiled and completed both scenarios in Velxio with zero Serial commands. The log showed `CLAIMED (Lena)` on the empty scene, `CONFIRMED (Group 7)` on the occupied scene, and the refused second claim.
 
+#### Build the wide-angle hybrid replay
+
+The wide-angle variant uses [`ppl_coming.mp4`](../data/ppl_coming.mp4) for both scenarios. The preparation script takes the first frame as the empty reference and seven frames from 3.75 to 8.25 seconds for the arrival. The replay starts those samples during the grace period, so the simulator does not have to wait through the opening seconds of the whole clip. Mira receives the same Serial status format.
+
+By default the script also generates `PersonModel.h`, which switches the camera check to the [hybrid method](#hybrid-camera-check). Pass `--no-person-cnn` to build the earlier luma-only rule.
+
+From the repo root, with FFmpeg, Pillow, and the `Chirale_TensorFlowLite@2.0.0` Arduino library installed, run these commands.
+
+```sh
+python firmware/prepare_wide_replay.py data/ppl_coming.mp4 build/wide-room-cnn
+arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3:PSRAM=opi --export-binaries build/wide-room-cnn/AskTheRoom
+```
+
+Upload `build/wide-room-cnn/AskTheRoom/build/esp32.esp32.XIAO_ESP32S3/AskTheRoom.ino.merged.bin` via **File → Upload firmware** in Velxio. The team media copies are `Mira-XIAO-HybridReplay.merged.bin` and its source `Mira-XIAO-HybridReplay.zip`. `Mira-XIAO-WideRoomReplay.merged.bin` is the earlier luma-only build. Open **Serial**, then press **Run**. The optional Mira relay uses the [same setup](../web/README.md#mirror-velxio-serial-automatically). Turn off the Velxio webcam toggle if it activates automatically. Label the source footage as prerecorded and use `ppl_coming.mp4` as an optional visual alongside the run.
+
+#### Hybrid camera check
+
+A generated `PersonModel.h` next to the sketch enables [OccupancyVision.h](AskTheRoom/OccupancyVision.h) and [PersonCheck.h](AskTheRoom/PersonCheck.h). Without it, camera input keeps the luma-only rule. To use the hybrid with a live camera or another replay, run `python firmware/prepare_person_model.py`, which writes the ignored header into `firmware/AskTheRoom/`.
+
+1. The camera task decodes each 320×240 JPEG at full resolution and averages it into an 80×60 luma grid. It compares the grid with the empty-room reference, using a cell change of at least 24 and removing isolated speckle.
+2. If no 4-connected changed region has at least 6 cells, the frame reads **EMPTY**. No inference runs.
+3. Otherwise the pinned TensorFlow Lite Micro person classifier scores up to four 96×96 windows with the most change. A person score of at least 0.70 reads **OCCUPIED**. The first confident window ends the check.
+4. Anything else is **UNKNOWN**, including a change across more than 55% of the frame. The CNN can confirm a person but can never declare a room empty, so a moved chair or changed lighting protects the booking without checking in a ghost booking.
+
+The booking loop is unchanged. It still needs two fresh, agreeing readings within 2.5 seconds. Serial prints a `Camera check:` line whenever the result changes, with the person score, windows scored, and the time from capture to result. A result that arrives after the 2.5-second limit is reported and treated as unknown.
+
+On a desktop run of [the reference evaluator](PersonDetectionProbe/evaluate_hybrid.py) with the board's pipeline over both clips at 4 fps, each against its own empty frame, the hybrid confirmed 78 of 87 occupied frames and 34 of 35 empty frames. It called no occupied frame empty. The remaining frames read unknown. [Experiment notes](PersonDetectionProbe/README.md#hybrid-change-detection-and-person-cnn)
+
 ### Run a paired camera replay
 
 Open `Mira-XIAO-CameraReplay.zip` from the team media folder in Velxio, load its matching `Mira-XIAO-CameraReplay.merged.bin`, and run on **XIAO ESP32S3 Sense**. Keep the host camera off. Pair Mira with the code printed by `w`. This build combines the board link, microphone support, and optional prerecorded frames.
@@ -89,6 +117,7 @@ On 28 November 2026, both builds compiled with Arduino-ESP32 3.3.5. The combined
 - On 28 November 2026, the integrated sketch compiled and ran in Velxio. Serial replays verified the no-show release, Lena's claim and duplicate-claim refusal, arrival during grace, arrival after release, and cancellation when occupancy became unknown.
 - In Velxio camera mode, the board decoded live frames, captured a reference, and allowed release and claim while the scene matched the reference. Turning off the feed during grace reported `UNKNOWN`, preserved Group 7's reservation, and refused the claim. A seated arrival through the live camera driver remains unverified.
 - The prerecorded build compiled locally for the Sense and ran in Velxio from the merged image on 28 November 2026. The empty input led to `CLAIMED (Lena)`. The arrival input started during grace, cancelled release during an unknown reading, then reported `OCCUPIED` and `CONFIRMED (Group 7)`. Lena's claim was refused. Edge continued opening the built-in camera despite the OBS selection, so the webcam path from OBS remains unverified.
+- On 28 November 2026, the hybrid wide-room replay compiled with Arduino-ESP32 3.3.5 and Chirale_TensorFlowLite 2.0.0. It used 1,615,879 bytes of program storage and 140,084 bytes of static RAM. The replay JPEGs are stored in flash. The plain sketch without `PersonModel.h` still compiled at its previous size. [OccupancyVisionTest](tests/OccupancyVisionTest.cpp) passed a syntax check with the ESP32 cross-compiler, but no desktop compiler was available to run it. Neither the hybrid image nor the new test has been run yet.
 - The [host tests](tests/RoomLogicTest.cpp) passed for booking deadlines, arrival and check-in protection, stale and unknown readings, and synthetic luma grids. The [CameraProbe sketch](CameraProbe/CameraProbe.ino) independently verified live 320×240 frame capture in Velxio.
 
 Run these build checks from the repository root with the Espressif Arduino core and a desktop C++ compiler.
@@ -97,4 +126,6 @@ Run these build checks from the repository root with the Espressif Arduino core 
 arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3:PSRAM=opi firmware/AskTheRoom
 c++ -std=c++17 -Wall -Wextra -Werror firmware/tests/RoomLogicTest.cpp -o room-logic-tests
 ./room-logic-tests
+c++ -std=c++17 -Wall -Wextra -Werror firmware/tests/OccupancyVisionTest.cpp -o occupancy-vision-tests
+./occupancy-vision-tests
 ```

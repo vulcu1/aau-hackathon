@@ -13,6 +13,7 @@ constexpr size_t kArenaBytes = 192 * 1024;
 constexpr int kImageSide = 96;
 constexpr int kImagePixels = kImageSide * kImageSide;
 constexpr float kMinimumScore = 0.80f;
+constexpr float kRoomTilePersonScore = 0.70f;
 
 float score(const TfLiteTensor& output, int label) {
   return (output.data.int8[label] - output.params.zero_point) * output.params.scale;
@@ -58,22 +59,41 @@ void runProbe() {
   }
 
   for (const auto& frame : kFrames) {
-    for (int i = 0; i < kImagePixels; ++i) {
-      input->data.int8[i] = static_cast<int>(frame.pixels[i]) - 128;
+    float fullPersonScore = -1.0f;
+    float fullEmptyScore = -1.0f;
+    float maxTilePersonScore = -1.0f;
+    uint32_t totalMicros = 0;
+    int failures = 0;
+    for (int view = 0; view < kViewsPerFrame; ++view) {
+      const auto* pixels = frame.pixels + view * kImagePixels;
+      for (int i = 0; i < kImagePixels; ++i) {
+        input->data.int8[i] = static_cast<int>(pixels[i]) - 128;
+      }
+      const uint32_t started = micros();
+      const auto result = interpreter.Invoke();
+      totalMicros += micros() - started;
+      if (result != kTfLiteOk) {
+        ++failures;
+      } else if (view == 0) {
+        fullPersonScore = score(*output, 1);
+        fullEmptyScore = score(*output, 0);
+      } else {
+        const float tileScore = score(*output, 1);
+        if (tileScore > maxTilePersonScore) maxTilePersonScore = tileScore;
+      }
+      delay(1);
     }
-    const uint32_t started = micros();
-    if (interpreter.Invoke() != kTfLiteOk) {
-      Serial.printf("frame=%s expected=%s prediction=UNKNOWN error=inference\n", frame.label, frame.expected);
-      continue;
+    const char* prediction = fullPersonScore >= kMinimumScore ? "OCCUPIED" :
+                             fullEmptyScore >= kMinimumScore ? "EMPTY" : "UNKNOWN";
+    Serial.printf("frame=%s expected=%s prediction=%s person=%.3f no_person=%.3f",
+                  frame.label, frame.expected, prediction, fullPersonScore, fullEmptyScore);
+    if (kViewsPerFrame > 1) {
+      // No detection across these crops is insufficient evidence to free a room.
+      const char* screened = fullPersonScore >= kMinimumScore || maxTilePersonScore >= kRoomTilePersonScore
+                                 ? "OCCUPIED" : "UNKNOWN";
+      Serial.printf(" screened=%s peak_tile=%.3f", screened, maxTilePersonScore);
     }
-    const uint32_t elapsed = micros() - started;
-    const float emptyScore = score(*output, 0);
-    const float personScore = score(*output, 1);
-    const char* prediction = personScore >= kMinimumScore ? "OCCUPIED" :
-                            emptyScore >= kMinimumScore ? "EMPTY" : "UNKNOWN";
-    Serial.printf("frame=%s expected=%s prediction=%s person=%.3f no_person=%.3f inference_ms=%.1f\n",
-                  frame.label, frame.expected, prediction, personScore, emptyScore, elapsed / 1000.0);
-    delay(1);
+    Serial.printf(" inference_ms=%.1f errors=%d\n", totalMicros / 1000.0, failures);
   }
   Serial.println("Person detection probe complete.");
 }

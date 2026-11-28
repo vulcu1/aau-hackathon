@@ -15,6 +15,17 @@
 #define MIRA_CAMERA_REPLAY
 #endif
 
+// Generate PersonModel.h with firmware/prepare_person_model.py to enable the hybrid
+// camera check: change detection finds where the scene changed and the person CNN
+// confirms people there. Without it, camera input uses the luma-only rule.
+#if __has_include("PersonModel.h")
+#include <esp_heap_caps.h>
+#include <freertos/semphr.h>
+#include "OccupancyVision.h"
+#include "PersonCheck.h"
+#define MIRA_PERSON_CNN
+#endif
+
 #if defined(MIRA_AUTO_REPLAY) && !defined(MIRA_CAMERA_REPLAY)
 #error MIRA_AUTO_REPLAY requires ReplayFrames.h
 #endif
@@ -30,7 +41,19 @@ using nexus::StableOccupancy;
 enum class RoomInput { Serial, Camera, Replay };
 
 struct CameraSample {
+#ifdef MIRA_PERSON_CNN
+  nexus::vision::Grid grid;
+  Occupancy reading;           // Hybrid result against referenceRevision.
+  unsigned referenceRevision;
+  int changedCells;
+  int largestRegion;
+  int windowsScored;
+  float bestScore;
+  uint32_t analysisMs;         // Change map and CNN.
+  uint32_t readyAfterMs;       // From capture to result, including decode. Must stay under kFreshMs.
+#else
   LumaGrid luma;
+#endif
   uint32_t capturedAt;
   unsigned inputRevision;
   bool valid;
@@ -59,6 +82,33 @@ bool calibrationPending = false;
 uint32_t calibrationRequestedAt = 0;
 #ifdef MIRA_CAMERA_REPLAY
 std::atomic<uint32_t> arrivalStartedAt{0};
+#endif
+
+#ifdef MIRA_PERSON_CNN
+constexpr uint32_t kCameraTaskStack = 16384;
+mira::PersonCheck personCheck;
+// Camera task: decoded frame, its own change map and a copy of the reference.
+uint8_t* rgbFrame = nullptr;
+uint8_t* grayFrame = nullptr;
+nexus::vision::ChangeMap cameraChangeMap;
+nexus::vision::Grid taskReference;
+unsigned taskReferenceRevision = 0;
+// Shared between the loop (writer) and the camera task (reader).
+SemaphoreHandle_t referenceLock = nullptr;
+nexus::vision::Grid sharedReference;
+bool sharedReferenceReady = false;
+unsigned sharedReferenceRevision = 0;
+// Loop only.
+nexus::vision::ChangeMap calibrationMap;
+nexus::vision::Grid calibrationGrid;
+bool calibrationGridReady = false;
+bool loopReferenceReady = false;
+unsigned loopReferenceRevision = 0;
+Occupancy lastCameraCheck = Occupancy::Unknown;
+bool cameraCheckReported = false;
+bool staleReported = false;
+#else
+constexpr uint32_t kCameraTaskStack = 8192;
 #endif
 
 camera_config_t cameraConfig() {
@@ -118,9 +168,125 @@ bool decodeLuma(const camera_fb_t& frame, LumaGrid& luma) {
   return true;
 }
 
+#ifdef MIRA_PERSON_CNN
+uint8_t* allocateFrame(size_t bytes) {
+  void* buffer = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  if (buffer == nullptr) buffer = heap_caps_malloc(bytes, MALLOC_CAP_8BIT);
+  return static_cast<uint8_t*>(buffer);
+}
+
+// Full-resolution decode: the CNN looks at 96x96 pixel windows of the 320x240 frame.
+bool decodeGray(const camera_fb_t& frame, CameraSample& sample) {
+  using namespace nexus::vision;
+  if (frame.format != PIXFORMAT_JPEG || frame.width != kFrameWidth || frame.height != kFrameHeight ||
+      frame.buf == nullptr || frame.len == 0) {
+    return false;
+  }
+  constexpr size_t kPixels = kFrameWidth * kFrameHeight;
+  if (rgbFrame == nullptr) rgbFrame = allocateFrame(kPixels * 3);
+  if (grayFrame == nullptr) grayFrame = allocateFrame(kPixels);
+  if (rgbFrame == nullptr || grayFrame == nullptr) return false;
+  esp_jpeg_image_cfg_t input{};
+  input.indata = frame.buf;
+  input.indata_size = frame.len;
+  input.outbuf = rgbFrame;
+  input.outbuf_size = kPixels * 3;
+  input.out_format = JPEG_IMAGE_FORMAT_RGB888;
+  input.out_scale = JPEG_IMAGE_SCALE_0;
+  esp_jpeg_image_output_t output{};
+  if (esp_jpeg_decode(&input, &output) != ESP_OK || output.width != kFrameWidth ||
+      output.height != kFrameHeight || output.output_len != kPixels * 3) {
+    return false;
+  }
+  for (size_t i = 0; i < kPixels; ++i) {
+    const uint8_t* pixel = rgbFrame + 3 * i;
+    grayFrame[i] = (77u * pixel[0] + 150u * pixel[1] + 29u * pixel[2]) >> 8;
+  }
+  gridFromGray(grayFrame, sample.grid);
+  return true;
+}
+
+// Runs in the camera task after a successful decode.
+void analyseSample(CameraSample& sample) {
+  using namespace nexus::vision;
+  sample.reading = Occupancy::Unknown;
+  sample.windowsScored = 0;
+  sample.bestScore = -1.0f;
+  sample.analysisMs = 0;
+  xSemaphoreTake(referenceLock, portMAX_DELAY);
+  const bool ready = sharedReferenceReady;
+  sample.referenceRevision = sharedReferenceRevision;
+  if (ready && taskReferenceRevision != sharedReferenceRevision) {
+    memcpy(taskReference, sharedReference, sizeof(taskReference));
+    taskReferenceRevision = sharedReferenceRevision;
+  }
+  xSemaphoreGive(referenceLock);
+  if (!ready) return;
+  const uint32_t started = millis();
+  Analysis analysis;
+  cameraChangeMap.analyse(taskReference, sample.grid, analysis);
+  const Decision decision = decide(analysis, [](int x, int y) { return personCheck.score(grayFrame, x, y); });
+  sample.reading = decision.occupancy;
+  sample.changedCells = analysis.changedCells;
+  sample.largestRegion = analysis.largestRegion;
+  sample.windowsScored = decision.windowsScored;
+  sample.bestScore = decision.bestScore;
+  sample.analysisMs = millis() - started;
+  sample.readyAfterMs = millis() - sample.capturedAt;
+}
+
+// Loop only. Publishes a new reference, or clears it, for the camera task.
+void publishReference(const nexus::vision::Grid* grid) {
+  xSemaphoreTake(referenceLock, portMAX_DELAY);
+  if (grid != nullptr) memcpy(sharedReference, *grid, sizeof(sharedReference));
+  sharedReferenceReady = grid != nullptr;
+  loopReferenceRevision = ++sharedReferenceRevision;
+  xSemaphoreGive(referenceLock);
+  loopReferenceReady = grid != nullptr;
+  cameraCheckReported = false;
+}
+
+bool referenceReady() { return loopReferenceReady; }
+void clearReference() { publishReference(nullptr); }
+void clearCalibrationFrame() { calibrationGridReady = false; }
+#else
+bool referenceReady() { return emptyReference.ready(); }
+void clearReference() { emptyReference.clear(); }
+void clearCalibrationFrame() { calibrationFrame.clear(); }
+#endif
+
+// Decodes a JPEG frame into the sample. Analysis runs separately in the camera task.
+bool decodeSample(const camera_fb_t& frame, CameraSample& sample) {
+#ifdef MIRA_PERSON_CNN
+  return decodeGray(frame, sample);
+#else
+  return decodeLuma(frame, sample.luma);
+#endif
+}
+
+void analyseIfDecoded(CameraSample& sample) {
+#ifdef MIRA_PERSON_CNN
+  if (sample.valid) analyseSample(sample);
+#else
+  (void)sample;
+#endif
+}
+
+void paceCamera(uint32_t startedAt) {
+#ifdef MIRA_PERSON_CNN
+  // Inference already took part of the interval.
+  const uint32_t elapsed = millis() - startedAt;
+  vTaskDelay(pdMS_TO_TICKS(elapsed >= kCameraIntervalMs ? 10 : kCameraIntervalMs - elapsed));
+#else
+  (void)startedAt;
+  vTaskDelay(pdMS_TO_TICKS(kCameraIntervalMs));
+#endif
+}
+
 #ifdef MIRA_CAMERA_REPLAY
 void sampleReplay(CameraSample& sample) {
-  const struct Frame { uint8_t* bytes; size_t length; } arrival[] = {
+  // Works with const (flash) or mutable frame arrays. The decoder only reads its input.
+  const struct Frame { const uint8_t* bytes; size_t length; } arrival[] = {
     {kArrivalFrame0, sizeof(kArrivalFrame0)}, {kArrivalFrame1, sizeof(kArrivalFrame1)},
     {kArrivalFrame2, sizeof(kArrivalFrame2)}, {kArrivalFrame3, sizeof(kArrivalFrame3)},
     {kArrivalFrame4, sizeof(kArrivalFrame4)}, {kArrivalFrame5, sizeof(kArrivalFrame5)},
@@ -133,12 +299,12 @@ void sampleReplay(CameraSample& sample) {
   const Frame selected = arrivalAt == 0 ? Frame{kEmptyFrame, sizeof(kEmptyFrame)} :
                                         arrival[index < last ? index : last];
   camera_fb_t frame{};
-  frame.buf = selected.bytes;
+  frame.buf = const_cast<uint8_t*>(selected.bytes);
   frame.len = selected.length;
   frame.width = 320;
   frame.height = 240;
   frame.format = PIXFORMAT_JPEG;
-  sample.valid = decodeLuma(frame, sample.luma);
+  sample.valid = decodeSample(frame, sample);
 }
 #endif
 
@@ -146,8 +312,14 @@ void sampleReplay(CameraSample& sample) {
 // and Serial keep running in the Arduino loop while this task waits.
 void cameraWorker(void*) {
   bool initialized = false;
+#ifdef MIRA_PERSON_CNN
+  personCheck.begin();
+#endif
   for (;;) {
-    CameraSample sample{};
+    // Static: with the 80x60 grid the sample is too large for the task stack.
+    static CameraSample sample;
+    sample = CameraSample{};
+    const uint32_t startedAt = millis();
     sample.inputRevision = inputRevision.load();
     const RoomInput input = roomInput.load();
     if (input == RoomInput::Serial) {
@@ -157,8 +329,9 @@ void cameraWorker(void*) {
 #ifdef MIRA_CAMERA_REPLAY
     if (input == RoomInput::Replay) {
       sampleReplay(sample);
+      analyseIfDecoded(sample);
       xQueueOverwrite(cameraSamples, &sample);
-      vTaskDelay(pdMS_TO_TICKS(kCameraIntervalMs));
+      paceCamera(startedAt);
       continue;
     }
 #endif
@@ -180,11 +353,12 @@ void cameraWorker(void*) {
       sample.capturedAt = static_cast<uint32_t>(frame->timestamp.tv_sec) * 1000u +
                           static_cast<uint32_t>(frame->timestamp.tv_usec) / 1000u;
       const bool hasTimestamp = frame->timestamp.tv_sec != 0 || frame->timestamp.tv_usec != 0;
-      sample.valid = hasTimestamp && decodeLuma(*frame, sample.luma);
+      sample.valid = hasTimestamp && decodeSample(*frame, sample);
       esp_camera_fb_return(frame);
+      analyseIfDecoded(sample);
     }
     xQueueOverwrite(cameraSamples, &sample);
-    vTaskDelay(pdMS_TO_TICKS(kCameraIntervalMs));
+    paceCamera(startedAt);
   }
 }
 
@@ -192,19 +366,26 @@ void enableCamera(RoomInput input) {
   if (cameraSamples == nullptr) {
     cameraSamples = xQueueCreate(1, sizeof(CameraSample));
   }
+#ifdef MIRA_PERSON_CNN
+  if (referenceLock == nullptr) referenceLock = xSemaphoreCreateMutex();
+  if (referenceLock == nullptr) {
+    Serial.println("Could not allocate the reference lock. Serial input remains active.");
+    return;
+  }
+#endif
   if (cameraSamples == nullptr) {
     Serial.println("Could not allocate the camera queue. Serial input remains active.");
     return;
   }
   cameraEnabledAt = millis();
   cameraOccupancy.reset();
-  emptyReference.clear();
+  clearReference();
   calibrationPending = false;
   xQueueReset(cameraSamples);
   roomInput.store(input);
   ++inputRevision;
   if (cameraTask == nullptr &&
-      xTaskCreate(cameraWorker, "Camera", 8192, nullptr, 1, &cameraTask) != pdPASS) {
+      xTaskCreate(cameraWorker, "Camera", kCameraTaskStack, nullptr, 1, &cameraTask) != pdPASS) {
     roomInput.store(RoomInput::Serial);
     Serial.println("Could not start the camera task. Serial input remains active.");
     return;
@@ -212,8 +393,76 @@ void enableCamera(RoomInput input) {
   Serial.println("Camera input selected. Send b with an empty room in view.");
 }
 
+#ifdef MIRA_PERSON_CNN
+void reportCameraCheck(const CameraSample& sample) {
+  if (cameraCheckReported && sample.reading == lastCameraCheck) return;
+  cameraCheckReported = true;
+  lastCameraCheck = sample.reading;
+  const unsigned ready = static_cast<unsigned>(sample.readyAfterMs);
+  if (sample.reading == Occupancy::Empty) {
+    Serial.printf("Camera check: EMPTY | no changed region against the empty-room reference | ready in %u ms\n", ready);
+  } else if (sample.reading == Occupancy::Occupied) {
+    Serial.printf("Camera check: OCCUPIED | person CNN score %.2f | %d window(s), %u ms | ready in %u ms\n",
+                  sample.bestScore, sample.windowsScored, static_cast<unsigned>(sample.analysisMs), ready);
+  } else if (sample.windowsScored > 0) {
+    Serial.printf("Camera check: UNKNOWN | changed region of %d cells, best person score %.2f | ready in %u ms\n",
+                  sample.largestRegion, sample.bestScore, ready);
+  } else {
+    Serial.printf("Camera check: UNKNOWN | %d of %d cells changed | ready in %u ms\n",
+                  sample.changedCells, nexus::vision::kGridCells, ready);
+  }
+}
+
 void pollCamera() {
-  CameraSample sample;
+  static CameraSample sample;
+  const bool received = xQueueReceive(cameraSamples, &sample, 0) == pdTRUE;
+  const uint32_t now = millis();
+  if (calibrationPending && now - calibrationRequestedAt >= kCalibrationWindowMs) {
+    calibrationPending = false;
+    Serial.println("Calibration timed out. Restore the empty camera feed and send b again.");
+  }
+  if (!received || sample.inputRevision != inputRevision.load()) {
+    return;
+  }
+  if (!sample.valid || now - sample.capturedAt >= nexus::kFreshMs ||
+      static_cast<int32_t>(sample.capturedAt - cameraEnabledAt) < 0) {
+    if (sample.valid && now - sample.capturedAt >= nexus::kFreshMs && !staleReported) {
+      Serial.printf("Camera check: result arrived %u ms after capture, over the %u ms limit. Treated as UNKNOWN.\n",
+                    static_cast<unsigned>(now - sample.capturedAt), static_cast<unsigned>(nexus::kFreshMs));
+      staleReported = true;
+      cameraCheckReported = false;
+    }
+    cameraOccupancy.reset();
+    clearCalibrationFrame();
+    return;
+  }
+  staleReported = false;
+  if (calibrationPending) {
+    if (static_cast<int32_t>(sample.capturedAt - calibrationRequestedAt) < 0) return;
+    if (sample.capturedAt == calibrationFrameAt && calibrationGridReady) return;
+    if (calibrationGridReady && sample.capturedAt - calibrationFrameAt < nexus::kFreshMs &&
+        nexus::vision::framesAgree(calibrationMap, calibrationGrid, sample.grid)) {
+      publishReference(&sample.grid);
+      calibrationPending = false;
+      Serial.println("Empty-room reference captured. Waiting for two fresh, consistent readings.");
+    } else {
+      memcpy(calibrationGrid, sample.grid, sizeof(calibrationGrid));
+      calibrationGridReady = true;
+      calibrationFrameAt = sample.capturedAt;
+    }
+    return;
+  }
+  // A result computed against an older or missing reference is not evidence.
+  if (!loopReferenceReady || sample.referenceRevision != loopReferenceRevision) {
+    cameraOccupancy.reset();
+    return;
+  }
+  reportCameraCheck(sample);
+  cameraOccupancy.observe(sample.reading, sample.capturedAt);
+}
+#else
+void pollCamera() {
+  static CameraSample sample;
   const bool received = xQueueReceive(cameraSamples, &sample, 0) == pdTRUE;
   const uint32_t now = millis();
   if (calibrationPending && now - calibrationRequestedAt >= kCalibrationWindowMs) {
@@ -248,6 +497,7 @@ void pollCamera() {
   }
   cameraOccupancy.observe(emptyReference.compare(sample.luma), sample.capturedAt);
 }
+#endif
 
 const char* occupancyLabel(Occupancy occupancy) {
   switch (occupancy) {
@@ -314,6 +564,9 @@ void printHelp() {
 #ifdef MIRA_CAMERA_REPLAY
   Serial.println("1 prerecorded empty scene | 2 start prerecorded arrival");
 #endif
+#ifdef MIRA_PERSON_CNN
+  Serial.println("Camera occupancy: change detection + on-board person CNN");
+#endif
 }
 
 void handleCommand(char command) {
@@ -360,7 +613,7 @@ void handleCommand(char command) {
       Serial.println("Prerecorded empty scene selected.");
       break;
     case '2':
-      if (roomInput.load() != RoomInput::Replay || !emptyReference.ready()) {
+      if (roomInput.load() != RoomInput::Replay || !referenceReady()) {
         Serial.println("Select and calibrate the empty prerecorded scene with 1b first.");
         break;
       }
@@ -381,8 +634,8 @@ void handleCommand(char command) {
         break;
       }
 #endif
-      emptyReference.clear();
-      calibrationFrame.clear();
+      clearReference();
+      clearCalibrationFrame();
       cameraOccupancy.reset();
       calibrationRequestedAt = millis();
       calibrationPending = true;
