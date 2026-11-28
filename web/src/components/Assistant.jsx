@@ -6,7 +6,7 @@ const SUGGESTIONS = [
   'I need a quiet room for 2, now',
   'Why is O.1.09 marked?',
   'I lost my water bottle',
-  'Where can we hang out?',
+  'Can I join a quiet study session?',
 ];
 
 export default function Assistant({ state, dispatch, onShow, onClaim }) {

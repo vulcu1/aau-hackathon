@@ -102,6 +102,26 @@ export function roomStatus(state, roomId) {
   return { ...base, kind: 'free', released: lastReleased(state, roomId) };
 }
 
+export function quietStudyStatus(state, roomId) {
+  const room = ROOM_BY_ID[roomId];
+  if (!room?.bookable) return null;
+  const status = roomStatus(state, roomId);
+  const owner = status.board
+    ? ['confirmed', 'claimed'].includes(status.snapshot?.booking) ? status.owner : null
+    : status.booking?.status === 'checked_in' ? status.booking.by : null;
+  if (status.kind !== 'occupied' || !owner) return null;
+  const bookingId = status.board ? `board-${state.board.session}-${owner}` : status.booking.id;
+  const share = state.quietShares?.[roomId];
+  const currentShare = share?.bookingId === bookingId ? share : null;
+  const host = owner === USERS[state.user].name;
+  const spareSeat = status.board || (room.seats != null && status.count > 0 && status.count < room.seats);
+  const quiet = status.vibe === 'quiet';
+  return {
+    bookingId, owner, host, share: currentShare, quiet, spareSeat,
+    canJoin: !host && quiet && spareSeat && currentShare != null && currentShare.guest == null,
+  };
+}
+
 // Plain-language explanation of why a room has its status.
 export function explain(state, roomId) {
   const st = roomStatus(state, roomId);
@@ -112,7 +132,7 @@ export function explain(state, roomId) {
 
   switch (st.kind) {
     case 'occupied':
-      out.push(`${people(st.count)} detected right now (camera + microphone).`);
+      out.push(`Simulated occupancy: ${people(st.count)} in the room.`);
       if (st.booking) out.push(`Booked by ${st.booking.by} until ${fmt(st.booking.end)}. Checked in automatically when people arrived.`);
       else out.push('Not booked: someone is using it as a walk-in.');
       break;
@@ -250,7 +270,45 @@ export function reducer(state, action) {
         },
       };
       const text = action.present ? `Sensor: ${people(count)} entered.` : 'Sensor: everyone left. Room is empty.';
-      return applyRules({ ...state, sensors, events: [ev(state.now, action.roomId, text, 'sensor'), ...state.events] });
+      const quietShares = { ...state.quietShares };
+      if (!action.present) delete quietShares[action.roomId];
+      return applyRules({ ...state, sensors, quietShares, events: [ev(state.now, action.roomId, text, 'sensor'), ...state.events] });
+    }
+
+    case 'SET_SIMULATED_QUIET': {
+      if (state.board && action.roomId === LIVE_ROOM) return state;
+      const sensor = state.sensors[action.roomId];
+      if (!sensor?.present) return state;
+      const level = action.quiet ? 35 : 48;
+      return { ...state, sensors: { ...state.sensors, [action.roomId]: { ...sensor, baseNoise: level, noise: level } } };
+    }
+
+    case 'QUIET_STUDY': {
+      const { roomId } = action;
+      const study = quietStudyStatus(state, roomId);
+      if (!study || study.bookingId !== action.bookingId) return state;
+      const quietShares = { ...state.quietShares };
+      switch (action.change) {
+        case 'open':
+          if (!study.host || study.share || !study.quiet || !study.spareSeat) return state;
+          quietShares[roomId] = { bookingId: study.bookingId, guest: null };
+          break;
+        case 'join':
+          if (!study.canJoin) return state;
+          quietShares[roomId] = { ...study.share, guest: state.user };
+          break;
+        case 'leave':
+          if (study.share?.guest !== state.user) return state;
+          quietShares[roomId] = { ...study.share, guest: null };
+          break;
+        case 'close':
+          if (!study.host || !study.share) return state;
+          delete quietShares[roomId];
+          break;
+        default:
+          return state;
+      }
+      return { ...state, quietShares };
     }
 
     case 'BOOK': {
@@ -313,9 +371,15 @@ export function reducer(state, action) {
           actions: message.actions.filter((a) => a.type !== 'claim' || a.roomId !== LIVE_ROOM),
         }),
       };
-    case 'BOARD_STATUS':
+    case 'BOARD_STATUS': {
       if (state.board?.session !== action.session) return state;
-      return { ...state, board: { ...state.board, snapshot: action.snapshot, error: action.error } };
+      const next = { ...state, board: { ...state.board, snapshot: action.snapshot, error: action.error } };
+      const share = state.quietShares?.[LIVE_ROOM];
+      if (!share || share.bookingId === quietStudyStatus(next, LIVE_ROOM)?.bookingId) return next;
+      const quietShares = { ...state.quietShares };
+      delete quietShares[LIVE_ROOM];
+      return { ...next, quietShares };
+    }
     case 'BOARD_CLAIM_STARTED':
       if (state.board?.session !== action.session) return state;
       return { ...state, claimFeedback: null, board: { ...state.board, claimPending: true } };

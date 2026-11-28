@@ -2,7 +2,7 @@
 // Later this can be swapped for an LLM that calls the same functions as tools
 // (get_room_status, explain, find_rooms, claim_room), see web/README.md.
 
-import { ROOMS, ROOM_BY_ID, roomStatus, explain, roomCode, roomTitle, fmt, USERS } from './engine.js';
+import { ROOMS, ROOM_BY_ID, roomStatus, quietStudyStatus, explain, roomCode, roomTitle, fmt, USERS } from './engine.js';
 import { canOfferClaim } from '../board/status.js';
 
 const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
@@ -77,6 +77,18 @@ export function answer(state, raw) {
   const me = USERS[state.user].name;
   const mentioned = findMentionedRoom(text);
   const asksAboutQuiet = /\b(quiet|silent|noisy|noise|loud|calm|sound)\b/.test(text);
+
+  if (/\b(join|share|shared)\b/.test(text) && (asksAboutQuiet || /\bstudy\b/.test(text))) {
+    const floor = text.match(/\bfloor\s*(\d)/)?.[1];
+    const rooms = (mentioned ? [ROOM_BY_ID[mentioned]] : ROOMS)
+      .filter((room) => (floor == null || room.floor === Number(floor)) && quietStudyStatus(state, room.id)?.canJoin)
+      .slice(0, 3);
+    if (!rooms.length) return { text: 'No quiet study sessions have a spare seat open right now.' };
+    return {
+      text: rooms.map((room) => `${roomTitle(room.id)} has one seat open for quiet study.`).join('\n'),
+      actions: rooms.map((room) => ({ type: 'show', roomId: room.id, label: `Show ${roomCode(room.id)}` })),
+    };
+  }
 
   if (/\b(i found|report (a )?found)\b/.test(text)) {
     return {

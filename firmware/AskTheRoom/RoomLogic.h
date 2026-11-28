@@ -90,6 +90,7 @@ using LumaGrid = uint8_t[kGridSize];
 class EmptyRoomReference {
  public:
   void clear() { ready_ = false; }
+  bool ready() const { return ready_; }
 
   void capture(const LumaGrid& grid) {
     memcpy(empty_, grid, sizeof(empty_));

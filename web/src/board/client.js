@@ -12,7 +12,7 @@ export function decodeBoardReply(text) {
   const sound = fields.length === 8 ? fields[6] : '-1';
   if (!isHex(id, 16) || !isHex(challenge, 16) || !isHex(signature, 64) ||
       !['reserved', 'grace', 'confirmed', 'released', 'claimed'].includes(booking) ||
-      !['unknown', 'empty', 'occupied'].includes(occupancy) || !['serial', 'camera'].includes(input) ||
+      !['unknown', 'empty', 'occupied'].includes(occupancy) || !['serial', 'camera', 'replay'].includes(input) ||
       !/^(?:-1|[0-9]{1,2}|100)$/.test(sound)) return null;
   return {
     id,

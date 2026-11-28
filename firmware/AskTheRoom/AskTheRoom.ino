@@ -10,6 +10,11 @@
 #include "QuietMeter.h"
 #include "RoomLogic.h"
 
+#if __has_include("ReplayFrames.h")
+#include "ReplayFrames.h"
+#define MIRA_CAMERA_REPLAY
+#endif
+
 using nexus::Booking;
 using nexus::BookingEvent;
 using nexus::BookingState;
@@ -18,9 +23,12 @@ using nexus::LumaGrid;
 using nexus::Occupancy;
 using nexus::StableOccupancy;
 
+enum class RoomInput { Serial, Camera, Replay };
+
 struct CameraSample {
   LumaGrid luma;
   uint32_t capturedAt;
+  unsigned inputRevision;
   bool valid;
 };
 
@@ -30,6 +38,8 @@ constexpr uint32_t kCameraIntervalMs = 750;
 
 Booking booking;
 EmptyRoomReference emptyReference;
+EmptyRoomReference calibrationFrame;
+uint32_t calibrationFrameAt = 0;
 StableOccupancy cameraOccupancy;
 Occupancy serialOccupancy = Occupancy::Empty;
 Occupancy lastReported = Occupancy::Unknown;
@@ -38,10 +48,14 @@ mira::QuietMeter quietMeter;
 
 QueueHandle_t cameraSamples = nullptr;
 TaskHandle_t cameraTask = nullptr;
-std::atomic<bool> cameraEnabled{false};
+std::atomic<RoomInput> roomInput{RoomInput::Serial};
+std::atomic<unsigned> inputRevision{0};
 uint32_t cameraEnabledAt = 0;
 bool calibrationPending = false;
 uint32_t calibrationRequestedAt = 0;
+#ifdef MIRA_CAMERA_REPLAY
+std::atomic<uint32_t> arrivalStartedAt{0};
+#endif
 
 camera_config_t cameraConfig() {
   camera_config_t config{};
@@ -100,15 +114,50 @@ bool decodeLuma(const camera_fb_t& frame, LumaGrid& luma) {
   return true;
 }
 
+#ifdef MIRA_CAMERA_REPLAY
+void sampleReplay(CameraSample& sample) {
+  const struct Frame { uint8_t* bytes; size_t length; } arrival[] = {
+    {kArrivalFrame0, sizeof(kArrivalFrame0)}, {kArrivalFrame1, sizeof(kArrivalFrame1)},
+    {kArrivalFrame2, sizeof(kArrivalFrame2)}, {kArrivalFrame3, sizeof(kArrivalFrame3)},
+    {kArrivalFrame4, sizeof(kArrivalFrame4)}, {kArrivalFrame5, sizeof(kArrivalFrame5)},
+    {kArrivalFrame6, sizeof(kArrivalFrame6)},
+  };
+  const uint32_t arrivalAt = arrivalStartedAt.load();
+  sample.capturedAt = millis();
+  const size_t index = (sample.capturedAt - arrivalAt) / kCameraIntervalMs;
+  constexpr size_t last = sizeof(arrival) / sizeof(arrival[0]) - 1;
+  const Frame selected = arrivalAt == 0 ? Frame{kEmptyFrame, sizeof(kEmptyFrame)} :
+                                        arrival[index < last ? index : last];
+  camera_fb_t frame{};
+  frame.buf = selected.bytes;
+  frame.len = selected.length;
+  frame.width = 320;
+  frame.height = 240;
+  frame.format = PIXFORMAT_JPEG;
+  sample.valid = decodeLuma(frame, sample.luma);
+}
+#endif
+
 // The camera driver can wait several seconds for a frame. Booking timers
 // and Serial keep running in the Arduino loop while this task waits.
 void cameraWorker(void*) {
   bool initialized = false;
   for (;;) {
-    if (!cameraEnabled.load()) {
+    CameraSample sample{};
+    sample.inputRevision = inputRevision.load();
+    const RoomInput input = roomInput.load();
+    if (input == RoomInput::Serial) {
       vTaskDelay(pdMS_TO_TICKS(kCameraIntervalMs));
       continue;
     }
+#ifdef MIRA_CAMERA_REPLAY
+    if (input == RoomInput::Replay) {
+      sampleReplay(sample);
+      xQueueOverwrite(cameraSamples, &sample);
+      vTaskDelay(pdMS_TO_TICKS(kCameraIntervalMs));
+      continue;
+    }
+#endif
     if (!initialized) {
       const camera_config_t config = cameraConfig();
       const esp_err_t result = esp_camera_init(&config);
@@ -121,7 +170,6 @@ void cameraWorker(void*) {
       initialized = true;
       Serial.println("Camera ready. With an empty room in view, send b to set the reference.");
     }
-    CameraSample sample{};
     camera_fb_t* frame = esp_camera_fb_get();
     if (frame != nullptr) {
       // The driver supplies the first DMA buffer's timestamp in boot time.
@@ -136,7 +184,7 @@ void cameraWorker(void*) {
   }
 }
 
-void enableCamera() {
+void enableCamera(RoomInput input) {
   if (cameraSamples == nullptr) {
     cameraSamples = xQueueCreate(1, sizeof(CameraSample));
   }
@@ -149,14 +197,15 @@ void enableCamera() {
   emptyReference.clear();
   calibrationPending = false;
   xQueueReset(cameraSamples);
-  cameraEnabled.store(true);
+  roomInput.store(input);
+  ++inputRevision;
   if (cameraTask == nullptr &&
       xTaskCreate(cameraWorker, "Camera", 8192, nullptr, 1, &cameraTask) != pdPASS) {
-    cameraEnabled.store(false);
+    roomInput.store(RoomInput::Serial);
     Serial.println("Could not start the camera task. Serial input remains active.");
     return;
   }
-  Serial.println("Camera input selected. Send b when the camera shows an empty room.");
+  Serial.println("Camera input selected. Send b with an empty room in view.");
 }
 
 void pollCamera() {
@@ -170,16 +219,27 @@ void pollCamera() {
   if (!received) {
     return;
   }
+  if (sample.inputRevision != inputRevision.load()) {
+    return;
+  }
   if (!sample.valid || now - sample.capturedAt >= nexus::kFreshMs ||
       static_cast<int32_t>(sample.capturedAt - cameraEnabledAt) < 0) {
     cameraOccupancy.reset();
+    calibrationFrame.clear();
     return;
   }
-  if (calibrationPending &&
-      static_cast<int32_t>(sample.capturedAt - calibrationRequestedAt) >= 0) {
-    emptyReference.capture(sample.luma);
-    calibrationPending = false;
-    Serial.println("Empty-room reference captured. Waiting for two fresh, consistent readings.");
+  if (calibrationPending) {
+    if (static_cast<int32_t>(sample.capturedAt - calibrationRequestedAt) < 0) return;
+    if (sample.capturedAt == calibrationFrameAt && calibrationFrame.ready()) return;
+    if (sample.capturedAt - calibrationFrameAt < nexus::kFreshMs &&
+        calibrationFrame.compare(sample.luma) == Occupancy::Empty) {
+      emptyReference.capture(sample.luma);
+      calibrationPending = false;
+      Serial.println("Empty-room reference captured. Waiting for two fresh, consistent readings.");
+    } else {
+      calibrationFrame.capture(sample.luma);
+      calibrationFrameAt = sample.capturedAt;
+    }
     return;
   }
   cameraOccupancy.observe(emptyReference.compare(sample.luma), sample.capturedAt);
@@ -206,7 +266,7 @@ const char* bookingLabel() {
 }
 
 Occupancy refreshBooking() {
-  const bool cameraMode = cameraEnabled.load();
+  const bool cameraMode = roomInput.load() != RoomInput::Serial;
   if (cameraMode) {
     pollCamera();
   }
@@ -235,6 +295,11 @@ Occupancy refreshBooking() {
   return reading;
 }
 
+const char* inputLabel(RoomInput input) {
+  if (input == RoomInput::Replay) return "replay";
+  return input == RoomInput::Camera ? "camera" : "serial";
+}
+
 void printHelp() {
   Serial.println("Nexus | Ask the Room | O.1.09");
   Serial.println("r reset | q query | c Lena claims | k Group 7 confirms | x Group 7 releases");
@@ -242,6 +307,9 @@ void printHelp() {
   Serial.println("a camera input | b capture an empty-room reference | h help");
   Serial.println("w pair with Mira over Wi-Fi (demo broker)");
   Serial.println("s turn the quiet meter on or off | l show the current sound level");
+#ifdef MIRA_CAMERA_REPLAY
+  Serial.println("1 prerecorded empty scene | 2 start prerecorded arrival");
+#endif
 }
 
 void handleCommand(char command) {
@@ -249,7 +317,7 @@ void handleCommand(char command) {
     case 'r':
       booking.reset();
       cameraOccupancy.reset();
-      if (!cameraEnabled.load()) {
+      if (roomInput.load() == RoomInput::Serial) {
         serialOccupancy = Occupancy::Empty;
       }
       Serial.println("Reset. O.1.09 is reserved for Group 7.");
@@ -257,18 +325,19 @@ void handleCommand(char command) {
     case 'q': {
       const Occupancy reading = refreshBooking();
       Serial.printf("Nexus O.1.09 | %s | occupancy=%s | input=%s\n",
-                    bookingLabel(), occupancyLabel(reading), cameraEnabled.load() ? "CAMERA" : "SERIAL");
+                    bookingLabel(), occupancyLabel(reading), inputLabel(roomInput.load()));
       break;
     }
     case 'm':
-      cameraEnabled.store(false);
+      roomInput.store(RoomInput::Serial);
+      ++inputRevision;
       serialOccupancy = Occupancy::Unknown;
       Serial.println("Serial input selected. Send e, p, or u.");
       break;
     case 'e':
     case 'p':
     case 'u':
-      if (cameraEnabled.load()) {
+      if (roomInput.load() != RoomInput::Serial) {
         Serial.println("Camera input is active. Send m to use serial occupancy inputs.");
       } else {
         serialOccupancy = command == 'e' ? Occupancy::Empty :
@@ -276,14 +345,40 @@ void handleCommand(char command) {
       }
       break;
     case 'a':
-      enableCamera();
+      enableCamera(RoomInput::Camera);
       break;
-    case 'b':
-      if (!cameraEnabled.load()) {
-        Serial.println("Select camera input with a before setting the reference.");
+#ifdef MIRA_CAMERA_REPLAY
+    case '1':
+      arrivalStartedAt.store(0);
+      if (roomInput.load() != RoomInput::Replay) enableCamera(RoomInput::Replay);
+      ++inputRevision;
+      cameraOccupancy.reset();
+      Serial.println("Prerecorded empty scene selected.");
+      break;
+    case '2':
+      if (roomInput.load() != RoomInput::Replay || !emptyReference.ready()) {
+        Serial.println("Select and calibrate the empty prerecorded scene with 1b first.");
         break;
       }
+      arrivalStartedAt.store(millis());
+      ++inputRevision;
+      cameraOccupancy.reset();
+      Serial.println("Prerecorded arrival started.");
+      break;
+#endif
+    case 'b':
+      if (roomInput.load() == RoomInput::Serial) {
+        Serial.println("Select a camera input before setting the reference.");
+        break;
+      }
+#ifdef MIRA_CAMERA_REPLAY
+      if (roomInput.load() == RoomInput::Replay && arrivalStartedAt.load() != 0) {
+        Serial.println("Select the empty scene with 1 before calibrating.");
+        break;
+      }
+#endif
       emptyReference.clear();
+      calibrationFrame.clear();
       cameraOccupancy.reset();
       calibrationRequestedAt = millis();
       calibrationPending = true;
@@ -344,6 +439,6 @@ void loop() {
     handleCommand(static_cast<char>(Serial.read()));
   }
   const Occupancy reading = refreshBooking();
-  boardLink.poll(booking, reading, cameraEnabled.load(), quietMeter.level());
+  boardLink.poll(booking, reading, inputLabel(roomInput.load()), quietMeter.level());
   delay(10);
 }

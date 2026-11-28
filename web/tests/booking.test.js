@@ -9,7 +9,7 @@ const vite = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false },
 });
 after(() => vite.close());
-const { reducer, roomStatus } = await vite.ssrLoadModule('/src/sim/engine.js');
+const { reducer, roomStatus, quietStudyStatus, ROOM_BY_ID } = await vite.ssrLoadModule('/src/sim/engine.js');
 const { createInitialState, LIVE_ROOM } = await vite.ssrLoadModule('/src/sim/seed.js');
 const { answer } = await vite.ssrLoadModule('/src/sim/assistant.js');
 const { unreadFoundNotices } = await vite.ssrLoadModule('/src/sim/lostItems.js');
@@ -101,4 +101,56 @@ test('signed reply parsing accepts old firmware and carries a fresh relative mic
   assert.match(answer(connected, 'How quiet is O.1.09?').text, /19\/100 \(quiet\)/);
   const offline = reducer(connected, { type: 'BOARD_STATUS', session: 1, snapshot: null });
   assert.match(answer(offline, 'How quiet is O.1.09?').text, /quiet meter is unavailable/);
+});
+
+const useProfile = (state, user) => reducer(state, { type: 'SET_USER', user });
+const setQuiet = (state, quiet) => reducer(state, { type: 'SET_SIMULATED_QUIET', roomId: LIVE_ROOM, quiet });
+const sharing = (state) => quietStudyStatus(state, LIVE_ROOM);
+const studyAction = (state, change) => ({ type: 'QUIET_STUDY', roomId: LIVE_ROOM, bookingId: sharing(state).bookingId, change });
+
+test('shared quiet study requires a host offer, quiet reading, and spare seat and keeps the booking', () => {
+  const arrived = reducer(createInitialState(), { type: 'SET_PRESENCE', roomId: LIVE_ROOM, present: true, count: 3 });
+  const quiet = setQuiet(arrived, true);
+  assert.equal(reducer(quiet, studyAction(quiet, 'open')), quiet);
+  const host = useProfile(quiet, 'group7');
+  const opened = reducer(host, studyAction(host, 'open'));
+  const guest = useProfile(opened, 'lena');
+  assert.match(answer(guest, 'Can I join a quiet study session?').text, /O\.1\.09.*one seat open/);
+  assert.equal(answer(guest, 'Can I join quiet study on floor 2?').actions, undefined);
+  const join = studyAction(guest, 'join');
+  const noisy = setQuiet(guest, false);
+  assert.equal(reducer(noisy, join), noisy);
+  const full = setQuiet(reducer(guest, { type: 'SET_PRESENCE', roomId: LIVE_ROOM, present: true, count: ROOM_BY_ID[LIVE_ROOM].seats }), true);
+  assert.equal(reducer(full, join), full);
+  const joined = reducer(guest, join);
+  assert.equal(sharing(joined).share.guest, 'lena');
+  assert.equal(roomStatus(joined, LIVE_ROOM).booking.by, 'Group 7');
+  assert.equal(reducer(joined, join), joined);
+  const left = reducer(joined, studyAction(joined, 'leave'));
+  assert.equal(sharing(left).canJoin, true);
+  const closing = useProfile(left, 'group7');
+  assert.equal(sharing(reducer(closing, studyAction(closing, 'close'))).share, null);
+});
+
+test('a paired session uses board camera and sound data and closes sharing when the booking is reset', () => {
+  const serialized = '0000000000000000 confirmed occupied replay status 0123456789abcdef';
+  const snapshot = decodeBoardReply(`${serialized} 20 ${'0'.repeat(64)}`).snapshot;
+  const paired = reducer(createInitialState(), { type: 'BOARD_MODE', session: 1 });
+  const report = (state, next) => reducer(state, { type: 'BOARD_STATUS', session: 1, snapshot: next });
+  const occupied = report(paired, snapshot);
+  assert.match(answer(occupied, 'Is O.1.09 free?').text, /prerecorded camera frames/);
+  const host = useProfile(occupied, 'group7');
+  const open = studyAction(host, 'open');
+  const toneUnavailable = report(host, { ...snapshot, soundLevel: null });
+  assert.equal(setQuiet(toneUnavailable, true), toneUnavailable);
+  assert.equal(reducer(toneUnavailable, open), toneUnavailable);
+  const guest = useProfile(reducer(host, open), 'lena');
+  const join = studyAction(guest, 'join');
+  assert.equal(sharing(report(guest, { ...snapshot, soundLevel: 85 })).canJoin, false);
+  const disconnected = report(guest, null);
+  assert.equal(sharing(disconnected), null);
+  assert.equal(sharing(report(disconnected, snapshot)).canJoin, false);
+  const reset = report(guest, { ...snapshot, booking: 'reserved', occupancy: 'empty' });
+  const laterBooking = report(reset, snapshot);
+  assert.equal(reducer(laterBooking, join), laterBooking);
 });

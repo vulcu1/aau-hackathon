@@ -46,6 +46,8 @@ To use the board, send `w` in Velxio Serial and enter its pairing code in the ap
 
 Send `s` to enable the board’s quiet meter for O.1.09. To try lost & found, open a room in Mira and save a found-item report. The latest known booker can see the notice in their demo profile. [Quiet meter and lost & found](web/README.md#quiet-meter-and-lost--found)
 
+An occupied room's host can offer one spare seat for **Shared quiet study**. Mira checks the quiet reading and keeps the existing reservation when someone joins. In a paired camera replay, the board processes the prerecorded frames and Mira shows their effect on the booking. [Quiet-study walkthrough](web/README.md#shared-quiet-study) · [Paired camera replay](firmware/README.md#run-a-paired-camera-replay)
+
 ## Repository
 
 | Location | Contents |

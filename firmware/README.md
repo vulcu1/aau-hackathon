@@ -16,7 +16,8 @@ The [AskTheRoom Arduino sketch](AskTheRoom/AskTheRoom.ino) runs the O.1.09 booki
 | `k` / `x` | Confirm or release the reservation as Group 7. |
 | `m` | Select serial occupancy input, initially unknown. |
 | `e` / `p` / `u` | Set the serial room input to empty, occupied, or unknown. |
-| `a` / `b` | Select camera input or request a new empty-room reference. |
+| `a` / `b` | Select live camera input or request a new empty-room reference. |
+| `1` / `2` | Select the prerecorded empty scene or start the arrival in a replay-enabled build. |
 | `w` | Start the optional Mira demo link and print this run’s pairing code. |
 | `s` | Turn the quiet meter on or off. It starts off. |
 | `l` | Print the current relative sound level or say that it is unavailable. |
@@ -39,7 +40,7 @@ The Mira link uses Wi-Fi on `Velxio-GUEST` and the EMQX public test broker. The 
 3. Reset again. After the reminder, place a visible person in the frame and keep them seated. Confirm `occupancy=OCCUPIED` and that the original booking is protected.
 4. Replay the warning and stop the camera input during grace. Confirm `occupancy=UNKNOWN` and that release is cancelled. Send `m` and `r` to return to the reproducible serial demo.
 
-Camera mode is experimental. The board decodes JPEGs at reduced resolution and compares luma to a manually captured empty-room reference. Two fresh, consistent frames are required for an empty or occupied decision. Frames expire after 2.5 seconds. The comparison can react to a stationary change, including a moved object, and can miss someone who is small in the frame or visually blends into the background. Large or ambiguous changes are treated as unknown. Keep both the camera and lighting fixed and calibrate with a known empty scene. The board processes frames in RAM and reports only occupancy through Serial. [Espressif JPEG decoder](https://components.espressif.com/components/espressif/esp_jpeg)
+Camera mode is experimental. The board decodes JPEGs at reduced resolution and compares luma to an empty-room reference. Calibration requires the operator to show a known empty room and two fresh frames that agree. After calibration, two fresh, consistent frames are required for an empty or occupied decision. Frames expire after 2.5 seconds. A moved object can look like occupancy, and someone who is small in the frame or blends into the background can be missed. Large or ambiguous changes are treated as unknown. Keep both the camera and lighting fixed. Frames stay in board memory and Mira receives the derived occupancy and input source. [Espressif JPEG decoder](https://components.espressif.com/components/espressif/esp_jpeg)
 
 ### Try the quiet meter
 
@@ -60,6 +61,17 @@ The team media folder contains `Nexus-AskTheRoom-Prerecorded.zip` and `Nexus-Ask
 3. Send `1r` to reset on the empty clip. As soon as the reminder appears, send `2` to start the sampled arrival frames. Wait for `occupancy=OCCUPIED`, then send `cq` to check the refusal.
 
 The rehearsal build decodes JPEG samples from the team clips on the XIAO and applies the shared occupancy and booking logic. The original demo sketch includes the camera driver. The rehearsal reports `input=PRERECORDED_JPEG`. If showing the clips alongside the simulator, label them **prerecorded demo camera input**.
+
+### Run a paired camera replay
+
+Open `Mira-XIAO-CameraReplay.zip` from the team media folder in Velxio, load its matching `Mira-XIAO-CameraReplay.merged.bin`, and run on **XIAO ESP32S3 Sense**. Keep the host camera off. Pair Mira with the code printed by `w`. This build combines the board link, microphone support, and optional prerecorded frames.
+
+1. Send `1b` and wait until Serial reports `occupancy=EMPTY`. Send `r`. After the reminder and release, claim as Lena from the **Room** panel in Mira. Mira identifies the occupancy source as prerecorded camera frames.
+2. Send `1r` and wait for the reminder. Send `2` during the five-second grace period. Mira should show Group 7's confirmed reservation after the XIAO reports occupied. A brief unknown reading pauses claims while the scene changes.
+
+To rebuild this variant, add `ReplayFrames.h` from the existing `Nexus-AskTheRoom-Prerecorded.zip` beside `AskTheRoom.ino` before compiling. The normal sketch builds with live camera and Serial when the replay header is absent.
+
+On 28 November 2026, both builds compiled with Arduino-ESP32 3.3.5. The combined image ran in Velxio. Serial confirmed Lena's claim on empty replay frames and kept Group 7's booking when the arrival frames began during grace. On two pairing attempts, the XIAO joined Velxio Wi-Fi but could not resolve the MQTT broker hostname. If that happens, use `c` and `q` in Serial for the same replay and demonstrate quiet sharing in the browser simulation.
 
 ## Verification
 

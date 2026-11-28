@@ -23,7 +23,12 @@ export function boardRoomStatus(snapshot) {
 export function explainBoardRoom(status) {
   const { snapshot, owner } = status;
   if (!snapshot) return ['Waiting for a current reading from the XIAO. Claims are paused.'];
-  const lines = [snapshot.input === 'camera' ? 'Occupancy comes from the XIAO camera input.' : 'The XIAO is using simulated occupancy.'];
+  const inputMessages = {
+    camera: 'Occupancy comes from the XIAO camera input.',
+    replay: 'The XIAO derives occupancy from prerecorded camera frames.',
+    serial: 'The XIAO is using simulated occupancy.',
+  };
+  const lines = [inputMessages[snapshot.input]];
   if (snapshot.occupancy === 'unknown') {
     lines.push('Occupancy is uncertain. Claims are paused.');
     if (owner) lines.push(`${owner} keeps the booking.`);

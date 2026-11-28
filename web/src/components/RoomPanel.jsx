@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ROOM_BY_ID, roomStatus, explain, roomTitle, fmt, USERS } from '../sim/engine.js';
+import { ROOM_BY_ID, roomStatus, quietStudyStatus, explain, roomTitle, fmt, USERS } from '../sim/engine.js';
 import { LIVE_ROOM } from '../sim/seed.js';
 import { canOfferClaim } from '../board/status.js';
 import { FOUND_ITEM_MAX, FOUND_LOCATION_MAX, foundDetails } from '../sim/lostItems.js';
@@ -43,6 +43,29 @@ function FoundItemForm({ reports, roomId, dispatch }) {
       <label>Where to find it<input value={where} onChange={(event) => setWhere(event.target.value)} maxLength={FOUND_LOCATION_MAX} required placeholder="At the front desk" /></label>
       <button className="btn ghost" disabled={!details}>Save report</button>
     </form>
+  );
+}
+
+function QuietStudy({ study, user, roomId, dispatch }) {
+  if (!study || (!study.host && !study.share)) return null;
+  const change = (action) => dispatch({ type: 'QUIET_STUDY', roomId, bookingId: study.bookingId, change: action });
+  const joined = study.share?.guest === user;
+  return (
+    <section className="quiet-study">
+      <h3>Shared quiet study</h3>
+      <p role="status">{joined ? `You joined ${study.owner} for quiet study.` :
+        study.share?.guest ? 'The offered seat has been taken.' :
+        study.share && study.quiet && study.spareSeat ? `${study.owner} has offered one quiet study seat.` :
+        study.share ? 'Joining is paused until the room is quiet and a seat is available.' :
+        study.quiet && study.spareSeat ? 'Offer a spare seat to someone who wants to study quietly.' :
+        'The room needs a spare seat and a quiet reading before you can share it.'}</p>
+      {study.host && study.share && <button className="btn ghost" onClick={() => change('close')}>End quiet sharing</button>}
+      {study.host && !study.share && study.quiet && study.spareSeat && (
+        <button className="btn ghost" onClick={() => change('open')}>Offer one spare seat</button>
+      )}
+      {study.canJoin && <button className="btn primary" onClick={() => change('join')}>Join quiet study</button>}
+      {joined && <button className="btn ghost" onClick={() => change('leave')}>Leave quiet study</button>}
+    </section>
   );
 }
 
@@ -135,6 +158,8 @@ export default function RoomPanel({ state, roomId, onClaim, dispatch }) {
           Waiting for {st.booking.by} to reply. If they don't, you can claim it at <b>{fmt(st.releaseAt)}</b>.
         </div>
       )}
+
+      <QuietStudy study={quietStudyStatus(state, roomId)} user={state.user} roomId={roomId} dispatch={dispatch} />
 
       {lost.length > 0 && (
         <div className="lost">

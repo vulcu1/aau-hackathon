@@ -100,6 +100,15 @@ Run `npm test` for stale and duplicate claims, board status, and disconnected be
 
 On 28 November 2026, Mira matched the Velxio Serial quiet-meter value, showed it as unavailable after the meter was disabled, and accepted a board-backed booking claim while the meter was on. In Edge, a found-item report appeared in the room, Group 7 received and dismissed the notice, and the assistant could find the report after a page reload.
 
+## Shared quiet study
+
+1. Open **Find a room** and pause the demo clock. In browser simulation, select O.1.09 and use **Reset demo** (then pause again), **3 people enter O.1.09**, and **Simulate quiet**.
+2. Switch to **Group 7**, open **Room**, and choose **Offer one spare seat** under **Shared quiet study**. The host can end the offer in the same panel.
+3. Switch to **Lena** and ask “Can I join a quiet study session?” Open the suggested room and choose **Join quiet study**. Mira confirms the guest's place and Group 7 remains the booker.
+4. To show how the sound reading affects the offer, choose **Simulate conversation** before joining. New joins pause until the room is quiet again. The guest can leave using the room panel.
+
+For paired O.1.09, the board must show an occupied room with a confirmed or claimed booking and a sound reading below 30/100. The host confirms one physical spare seat by offering it. Missing audio or a louder reading pauses new joins. Shared-study state is limited to the current browser session. The browser flow passed in Edge, and tests cover the paired occupancy and audio rules.
+
 ## Swapping in an LLM (optional)
 
 `src/sim/assistant.js` is rule-based so the demo never breaks. To use an LLM, call it from the backend (never put an API key in the browser) and give it tools that wrap the existing functions: `roomStatus`, `explain`, `findRooms`, `book`.

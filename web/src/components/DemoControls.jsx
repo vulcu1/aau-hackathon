@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ROOM_BY_ID, roomCode, fmt } from '../sim/engine.js';
+import { ROOM_BY_ID, roomCode, fmt, vibe } from '../sim/engine.js';
 import { createInitialState, LIVE_ROOM } from '../sim/seed.js';
 
 export default function DemoControls({ state, dispatch, selected, onPairBoard }) {
@@ -44,6 +44,11 @@ export default function DemoControls({ state, dispatch, selected, onPairBoard })
             )
           ) : (
             <span className="hint">select a room to simulate its sensor</span>
+          )}
+          {!boardControlsRoom && room?.bookable && s?.present && (
+            <button className="btn small" onClick={() => dispatch({ type: 'SET_SIMULATED_QUIET', roomId: selected, quiet: vibe(s.noise) !== 'quiet' })}>
+              {vibe(s.noise) === 'quiet' ? 'Simulate conversation' : 'Simulate quiet'}
+            </button>
           )}
           <span className="sep" />
           <button className="btn small" onClick={() => dispatch({ type: 'RESET', initial: createInitialState() })}>

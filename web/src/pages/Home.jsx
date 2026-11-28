@@ -5,7 +5,7 @@ const STEPS = [
   {
     n: '01',
     title: 'Sense',
-    text: 'A XIAO ESP32-S3 Sense board in each room works out whether anyone is there. It sends only numbers: present or not, a head count, a noise level.',
+    text: 'In O.1.09, the XIAO can estimate whether the room is occupied and measure a relative sound level. Other rooms use simulated data.',
   },
   {
     n: '02',
@@ -108,7 +108,7 @@ export default function Home({ state, onShow }) {
           <a className="feature" href={href('/map')}>
             <p className="eyebrow">assistant</p>
             <h3>Ask in plain language</h3>
-            <p>“I need a quiet room for 2, now.” Mira picks a room, explains why, and lets you claim it.</p>
+            <p>Find a room that fits your group, or ask whether a host has opened a seat for quiet study.</p>
             <span className="feature-go">Ask Mira →</span>
           </a>
           <a className="feature" href={href('/lost-found')}>
@@ -126,8 +126,8 @@ export default function Home({ state, onShow }) {
           <h2>No images or audio ever leave the room.</h2>
         </div>
         <p>
-          The board decides on the device whether the room is empty, and sends only a few numbers to Mira. There are no recordings,
-          no faces and no names: just <code>present</code>, <code>count</code>, <code>noise</code>.
+          The XIAO processes camera frames and audio samples in memory. Mira receives the room's occupancy status,
+          booking state, and relative sound level.
         </p>
       </section>
 

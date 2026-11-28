@@ -21,7 +21,7 @@ Lena needs a study room. O.1.09 is empty, but Group 7 still holds the reservatio
 
 3. In the [Velxio editor](https://velxio.dev/editor/), open `Mira-XIAO-QuietMeter.zip` via **File > Open project**, then load `Mira-XIAO-QuietMeter.merged.bin` via **File > Upload firmware**. Both files are in the team's `Nexus-demo-media` folder, next to the repo on the demo PC. Bring a copy when changing laptops. Select **Run** and open **Serial** at **115200** or **Auto**. The board is **XIAO ESP32S3 Sense**. If the files are missing, use the repository source and build instructions. [Firmware setup](../firmware/README.md#run-in-velxio)
 4. Keep the simulator's **Camera** and **Mic** toggles off. The main booking run uses Serial for occupancy. The optional sound demo uses Velxio's built-in tone with the host mic off. [Velxio board reference](https://velxio.dev/xiao-esp32s3-sense-simulator/)
-5. Send `w` in Serial. Wait for **Mira board link ready** and paste the pairing code into Mira's **demo controls > XIAO pairing code**. Select **Connect XIAO** and wait for **XIAO connected**. Pair before sharing the screen and keep the code out of view. Restarting Velxio requires pairing again. The link uses a public demo broker, so use fictional data.
+5. Open **Find a room** in Mira. Send `w` in Serial. Wait for **Mira board link ready** and paste the pairing code into Mira's **demo controls > XIAO pairing code**. Select **Connect XIAO** and wait for **XIAO connected**. Pair before sharing the screen and keep the code out of view. Restarting Velxio requires pairing again. The link uses a public demo broker, so use fictional data.
 6. In Mira, choose **Lena**, pause the browser clock, and open **Floor 1 > O.1.09**. Keep Mira and Velxio in separate visible windows so you can see the Serial reminder. If there are two presenters, give one person Mira and the other Serial. Start the timed scenario with `r` only when ready to present. The paused web clock leaves the XIAO timers running independently.
 
 ## 2. Show the empty booking and Lena's claim
@@ -54,16 +54,22 @@ If time is tight, finish here. The walkthrough shows the reason for the room sta
 1. After the arrival replay, leave Group 7's confirmed booking in place and stay signed in as **Lena**. In **Room > Report a found item**, enter `Blue notebook (demo)` and `At the Nexus front desk`. Select **Save report** and show the new listing and the message that Group 7 has a notice.
 2. Switch to **Group 7 > My bookings** and show the **Lost & found** notice. If time allows, ask Mira “I lost my notebook in O.1.09” and show the pickup location. Reports and notices stay in this browser. For another rehearsal, dismiss the previous notice and use a different demo item to make the new report easy to spot.
 
+**Shared quiet study**
+
+For a repeatable quiet reading, switch to **Use browser simulation** and reset. Pause the clock, select O.1.09, and click **3 people enter O.1.09** and **Simulate quiet**. As **Group 7**, choose **Offer one spare seat** in the Room panel. Switch to **Lena**, ask Mira “Can I join a quiet study session?”, and then select **Show O.1.09 → Join quiet study**. Show that Group 7 still holds the room and Lena has joined as a guest. [Shared quiet study](../web/README.md#shared-quiet-study)
+
 Close with “Mira lets students use an empty reserved room once the original booker has had a chance to arrive, and the board keeps the booking when they do.”
 
 ## 5. Optional camera replay for questions
+
+The paired camera replay uses `Mira-XIAO-CameraReplay.zip` and its matching merged binary. With that build you can follow the same booking story in Mira while the XIAO derives occupancy from camera frames. Keep this input labeled **prerecorded demo camera input**. [Paired camera replay](../firmware/README.md#run-a-paired-camera-replay)
 
 Use a **separate Velxio workspace** with `Nexus-AskTheRoom-Prerecorded.zip` and `Nexus-AskTheRoom-Prerecorded.merged.bin` from `Nexus-demo-media`. Open the project, upload the firmware, run it, and use Serial with the host camera off. This rehearsal feeds sampled JPEGs directly to the XIAO's occupancy code. Label any accompanying clip **prerecorded demo camera input**. [Firmware replay setup](../firmware/README.md#rehearse-with-prerecorded-frames)
 
 1. Send `a1b`, wait for `occupancy=EMPTY`, then send `r`. Wait for the reminder and release and send `cq`. Look for `CLAIMED (Lena)` and `input=PRERECORDED_JPEG`.
 2. Send `1r`. At the reminder, send `2` within five seconds to start the arrival frames. Wait for `occupancy=OCCUPIED`, then send `cq`. Look for `CONFIRMED (Group 7)`, `input=PRERECORDED_JPEG`, and the refused claim. A brief `UNKNOWN` reading can cancel release while the scene changes.
 
-The paired walkthrough and prerecorded replay use separate builds. The demo calendar, booker identities and reminder are simulated. The lost-item workflow starts with a student report.
+The standalone replay works through Serial if the broker is unavailable. In the latest rehearsal the combined build passed both booking outcomes in Serial, and Velxio could not resolve the broker hostname for the paired run. The demo calendar, booker identities and reminder are simulated. The lost-item workflow starts with a student report.
 
 ## 6. Recover if something breaks
 
