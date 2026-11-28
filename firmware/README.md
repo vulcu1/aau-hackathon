@@ -36,11 +36,22 @@ The [AskTheRoom Arduino sketch](AskTheRoom/AskTheRoom.ino) runs the O.1.09 booki
 
 Camera mode is experimental. The board decodes JPEGs at reduced resolution and compares luma to a manually captured empty-room reference. Two fresh, consistent frames are required for an empty or occupied decision. Frames expire after 2.5 seconds. The comparison can react to a stationary change, including a moved object, and can miss someone who is small in the frame or visually blends into the background. Large or ambiguous changes are treated as unknown. Keep both the camera and lighting fixed and calibrate with a known empty scene. The board processes frames in RAM and reports only occupancy through Serial. [Espressif JPEG decoder](https://components.espressif.com/components/espressif/esp_jpeg)
 
+### Rehearse with prerecorded frames
+
+The team media folder contains `Nexus-AskTheRoom-Prerecorded.zip` and `Nexus-AskTheRoom-Prerecorded.merged.bin`. In Velxio, open the ZIP through **File > Open project**, load the binary through **File > Upload firmware**, then run. Open **Serial** and turn off the webcam toggle if the simulator starts it automatically.
+
+1. Send `a1b` to select the prerecorded input, select the empty clip, and calibrate. Wait for `occupancy=EMPTY`.
+2. Send `r`. Wait for the reminder and release, then send `cq` to claim and query.
+3. Send `1r` to reset on the empty clip. As soon as the reminder appears, send `2` to start the sampled arrival frames. Wait for `occupancy=OCCUPIED`, then send `cq` to check the refusal.
+
+The rehearsal build decodes JPEG samples from the team clips on the XIAO and applies the shared occupancy and booking logic. The original demo sketch includes the camera driver. The rehearsal reports `input=PRERECORDED_JPEG`. If showing the clips alongside the simulator, label them **prerecorded demo camera input**.
+
 ## Verification
 
 - The integrated sketch compiled for `esp32:esp32:XIAO_ESP32S3:PSRAM=opi` with Arduino-ESP32 3.3.5. The build used about 368 KB of program storage and 37 KB of static RAM.
 - On 28 November 2026, the integrated sketch compiled and ran in Velxio. Serial replays verified the no-show release, Lena's claim and duplicate-claim refusal, arrival during grace, arrival after release, and cancellation when occupancy became unknown.
-- In Velxio camera mode, the board decoded live frames, captured a reference, and allowed release and claim while the scene matched the reference. Turning off the feed during grace reported `UNKNOWN`, preserved Group 7's reservation, and refused the claim. The controlled seated-person replay is pending.
+- In Velxio camera mode, the board decoded live frames, captured a reference, and allowed release and claim while the scene matched the reference. Turning off the feed during grace reported `UNKNOWN`, preserved Group 7's reservation, and refused the claim. A seated arrival through the live camera driver remains unverified.
+- The prerecorded build compiled locally for the Sense and ran in Velxio from the merged image on 28 November 2026. The empty input led to `CLAIMED (Lena)`. The arrival input started during grace, cancelled release during an unknown reading, then reported `OCCUPIED` and `CONFIRMED (Group 7)`. Lena's claim was refused. Edge continued opening the built-in camera despite the OBS selection, so the webcam path from OBS remains unverified.
 - The [host tests](tests/RoomLogicTest.cpp) passed for booking deadlines, arrival and check-in protection, stale and unknown readings, and synthetic luma grids. The [CameraProbe sketch](CameraProbe/CameraProbe.ino) independently verified live 320×240 frame capture in Velxio.
 
 Run these build checks from the repository root with the Espressif Arduino core and a desktop C++ compiler.
