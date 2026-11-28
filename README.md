@@ -1,10 +1,10 @@
-# Ask the Room
+# Mira
 
 **Infineon Challenge 01 — Smart Campus Room Assistant**
 
 AAU AI Hackathon, Universität Klagenfurt, 27–29 November 2026. [Event announcement](https://www.aau.at/en/blog/erster-aau-ki-hackathon-findet-von-27-bis-29-november-an-der-universitaet-klagenfurt-statt/)
 
-Lena needs a place to study at **Nexus**. In the demo, **O.1.09** is a meeting room reserved by **Group 7**, but the room is empty. Ask the Room explains the booking, gives Group 7 time to respond, and lets Lena claim the room if the reservation is released and the room stays empty. [Demo room data](building/README.md)
+Lena needs a place to study at **Nexus**. In the demo, **O.1.09** is a meeting room reserved by **Group 7**, but the room is empty. Mira explains the booking, gives Group 7 time to respond, and lets Lena claim the room if the reservation is released and the room stays empty. [Demo room data](building/README.md)
 
 ## Run the board demo
 
@@ -29,9 +29,9 @@ Live frame capture was verified in Velxio on 28 November 2026. The Serial log sh
 
 ## Run the web prototype
 
-The separate `web` branch has a React/Vite map based on the Nexus floor plans, a rule-based assistant, room details, and a Group 7 booking view. Bookings and sensor readings are simulated in the browser, including those for the room marked **LIVE SENSOR**. [Web branch and setup](https://github.com/vulcu1/aau-hackathon/tree/web/web)
+The `web/` directory contains a React/Vite map based on the Nexus floor plans, a rule-based assistant, room details, and a Group 7 booking view. Bookings and sensor readings are simulated in the browser, including those for the room marked **LIVE SENSOR**. [Web setup](web/README.md)
 
-Run these commands from the `web` directory on that branch.
+Run these commands from the `web/` directory.
 
 ```sh
 npm ci
@@ -50,7 +50,7 @@ For the browser demonstration, use the Room panel and its current status when cl
 | [`docs/`](docs/) | Pitch research and the hackathon ideas comparison. |
 | [`firmware/AskTheRoom/`](firmware/AskTheRoom/) | Nexus O.1.09 booking rules, serial demo, and experimental camera input. |
 | [`firmware/CameraProbe/`](firmware/CameraProbe/) | Standalone Sense camera diagnostic. |
-| `web` branch | Browser prototype under `web/`. |
+| [`web/`](web/) | Browser prototype. |
 | Team Velxio handoff | Arduino firmware, serial walkthrough, and a prerecorded rehearsal with a prebuilt firmware image. |
 
 ## Planned work
