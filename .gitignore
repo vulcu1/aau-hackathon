@@ -41,6 +41,8 @@ venv/
 # Firmware (PlatformIO / Arduino)
 .pio/
 *.bin
+# Tested demo firmware, committed so any laptop can run the demo (see firmware/prebuilt/README.md).
+!/firmware/prebuilt/*.bin
 *.elf
 *.map
 /firmware/PersonDetectionProbe/ProbeData.h
