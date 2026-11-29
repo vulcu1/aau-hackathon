@@ -26,7 +26,7 @@ export const SESSION_EVENTS = [
   [/^Camera input selected\./, () => ({ input: 'camera' })],
   [/^Prerecorded (empty scene selected|arrival started)\.$/, () => ({ input: 'replay' })],
   [/^O\.1\.09 quiet meter=(\d{1,3})\/100$/, (m) => ({ soundLevel: Math.min(100, Number(m[1])) })],
-  [/^(Quiet meter off\.|O\.1\.09 quiet meter unavailable\.)$/, () => ({ soundLevel: null })],
+  [/^(Quiet meter off\.|O\.1\.09 quiet meter unavailable\.|Quiet meter could not initialize the PDM microphone\.)$/, () => ({ soundLevel: null })],
 ];
 
 const STATUS = /^Nexus O\.1\.09\s*\|\s*([^|]+?)\s*\|\s*occupancy=(EMPTY|OCCUPIED|UNKNOWN)\s*\|\s*input=(SERIAL|CAMERA|REPLAY|PRERECORDED_JPEG)$/i;

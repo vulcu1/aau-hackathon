@@ -123,6 +123,8 @@ test('Mira says what is missing when it cannot follow Velxio', () => {
   assert.equal(snapshotFromRelay({ text: 'x'.repeat(300_001) }), null);
   assert.equal(snapshotFromRelay({ text: null }), null);
   assert.equal(snapshotFromRelay({ text: VELXIO_LOG }).booking, 'confirmed');
-  // A quiet-meter line is a one-off print, not a live reading.
-  assert.equal(snapshotFromRelay({ text: `${VELXIO_LOG}\nO.1.09 quiet meter=12/100` }).soundLevel, null);
+  // The firmware prints the level whenever it changes, so the last line is the current reading.
+  assert.equal(snapshotFromRelay({ text: `${VELXIO_LOG}\nQuiet meter on.\nO.1.09 quiet meter=12/100` }).soundLevel, 12);
+  assert.equal(snapshotFromRelay({ text: `${VELXIO_LOG}\nO.1.09 quiet meter=40/100\nO.1.09 quiet meter unavailable.` }).soundLevel, null);
+  assert.equal(snapshotFromRelay({ text: `${VELXIO_LOG}\nQuiet meter could not initialize the PDM microphone.` }).soundLevel, null);
 });

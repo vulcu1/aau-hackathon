@@ -749,6 +749,29 @@ void runAutomaticReplay(Occupancy reading) {
   stageAt = now;
 }
 #endif
+
+// Prints the quiet-meter level whenever it changes, so anything following Serial
+// (Mira's Velxio relay, a log) always has the current reading. Rate-limited to one
+// line per second unless the quiet/talking/loud word changes. Returns the level last
+// printed, so the door sign shows exactly what Mira shows.
+int reportQuietLevel(int level) {
+  static int reported = -1;
+  static uint32_t reportedAt = 0;
+  const uint32_t now = millis();
+  if (level == reported) return reported;
+  if (level < 0) {
+    // The meter's own toggle prints "Quiet meter off." when it is switched off.
+    if (reported >= 0 && quietMeter.enabled()) Serial.println("O.1.09 quiet meter unavailable.");
+    reported = -1;
+    return reported;
+  }
+  const bool wordChanged = reported < 0 || strcmp(nexus::noiseWord(level), nexus::noiseWord(reported)) != 0;
+  if (!wordChanged && (abs(level - reported) < 4 || now - reportedAt < 1000)) return reported;
+  Serial.printf("O.1.09 quiet meter=%d/100\n", level);
+  reported = level;
+  reportedAt = now;
+  return reported;
+}
 }  // namespace
 
 void setup() {
@@ -757,6 +780,11 @@ void setup() {
   Serial.println("Serial scenario started. O.1.09 is empty and reserved for Group 7. Send r to replay.");
 #ifndef MIRA_NO_DOOR_DISPLAY
   doorDisplay.begin();
+#endif
+#ifdef MIRA_AUTO_REPLAY
+  // The demo image measures noise from the start (Velxio's test tone, or the host
+  // microphone when the board's Mic toggle is on).
+  quietMeter.toggle();
 #endif
 }
 
@@ -769,9 +797,11 @@ void loop() {
 #ifdef MIRA_AUTO_REPLAY
   runAutomaticReplay(reading);
 #endif
-  boardLink.poll(booking, reading, inputLabel(roomInput.load()), quietMeter.level());
+  const int soundLevel = quietMeter.level();
+  const int reportedSound = reportQuietLevel(soundLevel);
+  boardLink.poll(booking, reading, inputLabel(roomInput.load()), soundLevel);
 #ifndef MIRA_NO_DOOR_DISPLAY
-  doorDisplay.show(booking.state(), reading);
+  doorDisplay.show(booking.state(), reading, reportedSound);
 #endif
   delay(10);
 }

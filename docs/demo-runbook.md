@@ -12,6 +12,8 @@ For a hands-off board run, load `Mira-XIAO-AutomaticReplay.merged.bin` and open 
 
 The hybrid image also drives a colour **door sign** on the ILI9341 screen next to the XIAO. Open `Mira-XIAO-HybridReplay.zip` with **File > Open project** first, so the screen comes wired. Point at the sign as it turns from RESERVED (blue) to NO-SHOW? (amber), BOOKED (Lena), and finally IN USE (red) when Group 7 arrives. Mira's matching full-screen sign is at `http://localhost:5173/?serial-relay=1#/door`, or **Door sign** in the O.1.09 room panel.
 
+The sign's footer shows the noise level from the XIAO's microphone. If the relay extension stops working after Edge restarts, open `edge://extensions` and turn **Developer mode** back on. Edge disables unpacked extensions without it.
+
 To mirror the run in Mira live, load the **Mira Velxio Serial Relay** extension (version 2) once. Open Mira with `?serial-relay=1`, or choose **Follow Velxio** in demo controls, then press **Run** in Velxio. Keep Velxio's Serial panel open on the XIAO tab, because the extension reads it. If Mira does not update, demo controls show what is missing. [Local browser relay setup](../web/README.md#mirror-velxio-serial-automatically)
 
 To show the board's status in Mira without pairing, open **Find a room → demo controls → Import board status**. Send `q` in Velxio Serial and paste the line beginning with `Nexus O.1.09`. Choose **Import snapshot**. Send `cq` in Velxio to attempt a claim, then paste the new status line to show the outcome. The map and room panel label these as snapshots. Choose **Use browser simulation** before showing shared quiet study.
@@ -55,6 +57,8 @@ If time is tight, finish here. The walkthrough shows the reason for the room sta
 ## 4. Show the optional features
 
 **Quiet meter**
+
+With `Mira-XIAO-HybridReplay`, the meter is already on. Velxio's test tone reads about **loud 84/100** on the board's door screen, in Serial, and in Mira (the room panel and `#/door`) at the same time. For a live effect, turn on the board's **Mic** toggle in Velxio, allow the microphone, and speak. The level rises on all three. The steps below are for the older MQTT image.
 
 1. Keep Mira paired and the host mic toggle off. In Serial, send `s` to start the meter. After a reading appears in Mira's **Room** panel, send `l` in Serial and compare the values. You can also ask “How quiet is O.1.09?”
 2. Say “The XIAO calculates a relative sound level and sends just the score. Today we're using the simulator's test tone.” The rehearsal read about **85/100**. Send `s` again to turn the meter off and show **Unavailable**. The meter is independent of the booking decision.

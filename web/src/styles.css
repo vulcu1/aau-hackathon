@@ -718,16 +718,15 @@ label.field, .found-form label { display: grid; gap: 5px; font-size: 14px; font-
 .door-body p { margin: 0; }
 .door-title { font-size: clamp(56px, 15vw, 190px); font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; }
 .door-detail { font-size: clamp(22px, 4.2vw, 54px); font-weight: 700; }
-.door-hint { font-size: clamp(16px, 2.4vw, 30px); font-weight: 500; opacity: 0.88; }
+.door-hint { font-size: clamp(19px, 2.4vw, 30px); font-weight: 700; }
 .door-foot {
   display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
   padding: 14px clamp(16px, 4vw, 48px) max(16px, env(safe-area-inset-bottom));
-  font-size: clamp(14px, 1.6vw, 18px); font-weight: 500; color: rgba(255, 255, 255, 0.85);
+  align-items: center; font-size: clamp(19px, 1.8vw, 22px); font-weight: 700; color: #fff;
 }
-.door-noShow .door-title { animation: door-pulse 1.6s var(--ease-in-out) infinite; }
-@keyframes door-pulse { 50% { opacity: 0.55; } }
+.door-noise { display: inline-flex; align-items: center; gap: 12px; }
+.door-noise meter { width: clamp(90px, 14vw, 200px); height: 10px; }
 @media (prefers-reduced-motion: reduce) {
   .door { transition: none; }
-  .door-noShow .door-title { animation: none; }
 }
-.door-link { font-size: 13px; font-weight: 600; color: var(--red-ink); text-decoration: underline; text-underline-offset: 3px; }
+.door-link { font-size: 13px; margin-right: 10px; font-weight: 600; color: var(--red-ink); text-decoration: underline; text-underline-offset: 3px; }

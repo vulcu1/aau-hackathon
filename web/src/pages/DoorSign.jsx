@@ -22,7 +22,12 @@ export default function DoorSign({ state, roomId = LIVE_ROOM }) {
         {sign.hint && <p className="door-hint">{sign.hint}</p>}
       </section>
       <footer className="door-foot">
-        <span>Nexus, floor {room?.floor ?? 1}</span>
+        <span className="door-noise">
+          {sign.noise}
+          {sign.level != null && (
+            <meter min="0" max="100" low="30" high="60" optimum="0" value={sign.level} aria-label="Relative noise level" />
+          )}
+        </span>
         <span>{sign.source}</span>
       </footer>
     </main>

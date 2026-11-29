@@ -21,7 +21,7 @@ The [AskTheRoom Arduino sketch](AskTheRoom/AskTheRoom.ino) runs the O.1.09 booki
 | `a` / `b` | Select live camera input or request a new empty-room reference. |
 | `1` / `2` | Select the prerecorded empty scene or start the arrival in a replay-enabled build. |
 | `w` | Start the optional Mira demo link and print this run’s pairing code. |
-| `s` | Turn the quiet meter on or off. It starts off. |
+| `s` | Turn the quiet meter on or off. It starts off, except in the automatic replay images. |
 | `l` | Print the current relative sound level or say that it is unavailable. |
 
 The Mira link uses Wi-Fi on `Velxio-GUEST` and the EMQX public test broker. The pairing code stays in Serial and the paired web app. The broker relays signed demo status and claim requests. Wi-Fi starts only after `w`, and the same board rules handle claims from Serial or the web. [Connected rehearsal](../web/README.md#connected-xiao-demo)
@@ -59,24 +59,24 @@ The XIAO drives a colour ILI9341 screen (240×320, portrait) as the sign outside
 | --- | --- |
 | Reserved, room empty | Blue **RESERVED**, "Group 7 / Not here yet" |
 | Grace period | Amber **NO-SHOW?**, "Group 7: check in now" |
-| Released, empty | Green **FREE**, "Claim it in Mira" |
+| Released, empty | Green **FREE**, "Booking released / Free to claim" |
 | Claimed or confirmed, empty | Blue **BOOKED** |
 | Occupied | Mira red **IN USE** (or **OCCUPIED** when nobody holds the booking) |
 | Unknown occupancy | Grey **CHECKING**, "Booking kept for now" |
 
-The header shows the Mira logo (the word with a red dot) and the room number. Drawing runs in its own FreeRTOS task with a one-slot queue, so the booking loop only posts the newest state and never waits for the screen. Serial prints `Door sign: <title> | <detail>` on every change. Building needs `Adafruit ILI9341@1.6.1`, `Adafruit GFX Library@1.11.11` and `Adafruit BusIO@1.16.2`. Define `MIRA_NO_DOOR_DISPLAY` to leave the sign out.
+The header shows the Mira logo (the word with a red dot) and the room number. The footer shows the microphone's noise level as a word (quiet below 30, talking below 60, loud), the exact 0–100 value, and a bar. That is the same value Serial prints and Mira shows. A noise-only change redraws just the footer. The bottom line names the place rather than claiming a live feed, because the last frame stays on screen if the board stops. All 15 booking × occupancy combinations are listed in `kDoorSigns`, and Mira's door page uses the same table. Drawing runs in its own FreeRTOS task with a one-slot queue, so the booking loop only posts the newest state and never waits for the screen. Serial prints `Door sign: <title> | <detail>` on every change. Building needs `Adafruit ILI9341@1.6.1`, `Adafruit GFX Library@1.11.11` and `Adafruit BusIO@1.16.2`. Define `MIRA_NO_DOOR_DISPLAY` to leave the sign out.
 
 In Velxio, the project from `prepare_wide_replay.py` (`AskTheRoom-velxio.zip`, team copy `Mira-XIAO-HybridReplay.zip`) already wires the screen above the board using [velxio/diagram.json](velxio/diagram.json). Open it with **File → Open project**, then upload the matching `.merged.bin`.
 
-On 29 November 2026 in Velxio, through a separate Edge profile, the hybrid replay drove the screen through RESERVED, NO-SHOW?, BOOKED (Lena), CHECKING and IN USE (Group 7) in the right colours. Mira's door page changed at the same moments. The plain sketch with the sign used 1,144,103 bytes of program storage. The hybrid replay with the sign used 1,653,147 bytes.
+On 29 November 2026 in Velxio, through a separate Edge profile, the hybrid replay drove the screen through RESERVED, NO-SHOW?, BOOKED (Lena), CHECKING and IN USE (Group 7) in the right colours. Mira's door page changed at the same moments. After review fixes and the noise footer, the plain sketch used 1,144,843 bytes and the hybrid replay 1,653,903 bytes. The same day, the rebuilt image's footer, Serial and Mira's room panel and door page all showed `loud 84/100` from Velxio's 440 Hz test tone throughout the replay. The review fixes made the wording true in every state, set the amber to #b45309 for contrast, removed the claim of liveness from the screen, and held the microSD chip select (GPIO21) high on real hardware.
 
 ### Try the quiet meter
 
-1. Send `s` to start the XIAO Sense PDM microphone on GPIO42 and GPIO41 at 16 kHz. With Velxio’s Mic toggle off, use the built-in test tone. The host microphone is optional.
+1. Send `s` to start the XIAO Sense PDM microphone on GPIO42 and GPIO41 at 16 kHz. The automatic replay images start it at boot. With Velxio's Mic toggle off, the board hears a 440 Hz test tone, about 84/100. Turn the toggle on to use your computer's microphone, after the browser asks for permission.
 2. Send `l` to read the current level. Pair with Mira using `w` to see the same reading in the O.1.09 room panel.
 3. Send `s` again to stop the meter. Mira shows the reading as unavailable when the meter stops or samples expire.
 
-The board computes a relative 0–100 level from short audio windows. The MQTT packet contains the level. The firmware keeps no recording and the booking code continues to use its own occupancy input. The scale describes the microphone signal and requires calibration to measure environmental sound pressure. [Seeed microphone guide](https://wiki.seeedstudio.com/xiao_esp32s3_sense_mic/), [Velxio Sense reference](https://velxio.dev/xiao-esp32s3-sense-simulator/)
+While the meter runs, Serial prints `O.1.09 quiet meter=<level>/100` whenever the level changes. It prints at most once a second, unless the word changes or the level moves by 4 or more, and prints `O.1.09 quiet meter unavailable.` when samples stop. Mira's Velxio relay therefore always has the current level. The board computes a relative 0–100 level from short audio windows. The MQTT packet contains the level. The firmware keeps no recording and the booking code continues to use its own occupancy input. The scale describes the microphone signal and requires calibration to measure environmental sound pressure. [Seeed microphone guide](https://wiki.seeedstudio.com/xiao_esp32s3_sense_mic/), [Velxio Sense reference](https://velxio.dev/xiao-esp32s3-sense-simulator/)
 
 On 28 November 2026, Velxio’s built-in tone measured **85/100** in Serial and in Mira over MQTT. A room-panel claim succeeded while the meter ran. Turning the meter off made the reading unavailable in Mira and preserved Lena’s booking.
 

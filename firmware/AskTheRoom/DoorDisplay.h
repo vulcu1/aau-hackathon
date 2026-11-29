@@ -31,12 +31,19 @@ class DoorDisplay {
     }
   }
 
-  // Cheap to call every loop: only a change is sent to the display task.
-  void show(nexus::BookingState booking, nexus::Occupancy occupancy) {
-    if (views_ == nullptr || (shown_ && booking == last_.booking && occupancy == last_.occupancy)) return;
-    last_ = {booking, occupancy};
+  // Cheap to call every loop: only a change is sent to the display task. The exact
+  // noise level (0-100, or -1 without a reading) is redrawn when it moves by 3 or
+  // more, or its word changes, so the footer does not flicker but matches Serial.
+  void show(nexus::BookingState booking, nexus::Occupancy occupancy, int soundLevel) {
+    const int sound = soundLevel < 0 ? -1 : soundLevel;
+    const bool stateChanged = !shown_ || booking != last_.booking || occupancy != last_.occupancy;
+    const bool soundChanged = (sound < 0) != (last_.sound < 0) || abs(sound - last_.sound) >= 3 ||
+                              strcmp(nexus::noiseWord(sound), nexus::noiseWord(last_.sound)) != 0;
+    if (views_ == nullptr || (!stateChanged && !soundChanged)) return;
+    last_ = {booking, occupancy, sound};
     shown_ = true;
     xQueueOverwrite(views_, &last_);
+    if (!stateChanged) return;
     const nexus::DoorSign sign = nexus::doorSign(booking, occupancy);
     Serial.printf("Door sign: %s | %s\n", sign.title, sign.detail);
   }
@@ -45,6 +52,7 @@ class DoorDisplay {
   struct View {
     nexus::BookingState booking;
     nexus::Occupancy occupancy;
+    int sound;
   };
 
   // Portrait, as the screen hangs on the door (and as Velxio shows the ILI9341).
@@ -123,21 +131,43 @@ class DoorDisplay {
     tft.print(room);
   }
 
+  static constexpr int kFooter = kHeight - 60;  // Noise level and source line.
+
   static void drawBody(Adafruit_ILI9341& tft, const View& view) {
     const nexus::DoorSign sign = nexus::doorSign(view.booking, view.occupancy);
-    tft.fillRect(0, kBar, kWidth, kHeight - kBar, nexus::signColor(sign.tone));
+    tft.fillRect(0, kBar, kWidth, kFooter - kBar, nexus::signColor(sign.tone));
     tft.setTextColor(ILI9341_WHITE);
-    title(tft, sign.title, 130);
-    const int detailEnd = wrapped(tft, sign.detail, 176, &FreeSansBold12pt7b, 26);
-    wrapped(tft, sign.hint, detailEnd + 34, &FreeSans9pt7b, 20);
+    title(tft, sign.title, 126);
+    const int detailEnd = wrapped(tft, sign.detail, 168, &FreeSansBold12pt7b, 24);
+    wrapped(tft, sign.hint, detailEnd + 30, &FreeSans9pt7b, 19);
+    drawFooter(tft, view);
+  }
+
+  // Noise from the XIAO's microphone: a word, the level and a bar.
+  static void drawFooter(Adafruit_ILI9341& tft, const View& view) {
+    const uint16_t background = nexus::signColor(nexus::doorSign(view.booking, view.occupancy).tone);
+    tft.fillRect(0, kFooter, kWidth, kHeight - kFooter, background);
     tft.setFont(&FreeSans9pt7b);
     tft.setTextColor(nexus::kSignPaper);
-    printCentered(tft, "Nexus, floor 1", kHeight - 30);
-    printCentered(tft, "Live from the XIAO", kHeight - 10);
+    char noise[32];
+    if (view.sound < 0) snprintf(noise, sizeof(noise), "Noise: no reading");
+    else snprintf(noise, sizeof(noise), "Noise: %s %d/100", nexus::noiseWord(view.sound), view.sound);
+    printCentered(tft, noise, kFooter + 16);
+    constexpr int kBarWidth = 160;
+    constexpr int kBarX = (kWidth - kBarWidth) / 2;
+    const int barY = kFooter + 24;
+    tft.drawRect(kBarX, barY, kBarWidth, 8, nexus::kSignPaper);
+    if (view.sound > 0) tft.fillRect(kBarX + 1, barY + 1, (kBarWidth - 2) * view.sound / 100, 6, nexus::kSignPaper);
+    // A place, not "live": the last frame stays on screen if the board stops.
+    printCentered(tft, "Nexus, floor 1", kHeight - 6);
   }
 
   static void run(void* context) {
     auto& display = *static_cast<DoorDisplay*>(context);
+    // The Sense's microSD slot shares D8-D10. Hold its chip select (GPIO21, also the
+    // active-low user LED) high so the card ignores the display traffic.
+    pinMode(21, OUTPUT);
+    digitalWrite(21, HIGH);
     SPI.begin(D8, D9, D10);
     Adafruit_ILI9341 tft(&SPI, D2, D1, D3);
     tft.begin();
@@ -146,8 +176,15 @@ class DoorDisplay {
     tft.setTextWrap(false);
     drawHeader(tft);
     View view{};
+    View drawn{};
+    bool drewOnce = false;
     for (;;) {
-      if (xQueueReceive(display.views_, &view, portMAX_DELAY) == pdTRUE) drawBody(tft, view);
+      if (xQueueReceive(display.views_, &view, portMAX_DELAY) != pdTRUE) continue;
+      // A noise change only redraws the footer, so the sign does not flash.
+      if (drewOnce && view.booking == drawn.booking && view.occupancy == drawn.occupancy) drawFooter(tft, view);
+      else drawBody(tft, view);
+      drawn = view;
+      drewOnce = true;
     }
   }
 };

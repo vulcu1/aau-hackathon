@@ -113,8 +113,8 @@ export default function RoomPanel({ state, roomId, onClaim, dispatch }) {
           <p className="room-meta">
             <span>Floor {room.floor} · {TYPE_LABEL[room.type] || room.type}</span>
             {roomId === LIVE_ROOM && (
-              // A new tab keeps following Velxio when this one does.
-              <a className="door-link" href={state.board?.relay ? '?serial-relay=1#/door' : '#/door'} target="_blank" rel="noreferrer">Door sign</a>
+              // Same tab, so the sign shows exactly this Mira session (simulation, board or relay).
+              <a className="door-link" href="#/door">Door sign</a>
             )}
             {roomId === LIVE_ROOM && (
               <span className={`live-chip ${st.board && st.snapshot && st.live !== false ? '' : 'off'}`}>

@@ -29,6 +29,8 @@ class QuietMeter {
     Serial.println("Quiet meter on. The XIAO reports a relative level from 0 to 100.");
   }
 
+  bool enabled() const { return enabled_.load(); }
+
   int level() const {
     if (!enabled_.load()) return -1;
     Reading reading;

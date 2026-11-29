@@ -35,9 +35,9 @@ export function isLive(info) {
 
 export function snapshotFromRelay(data) {
   if (typeof data?.text !== 'string' || !data.text || data.text.length > MAX_TEXT) return null;
-  const snapshot = parseSerialSession(data.text);
-  // The firmware prints the quiet meter only when asked, so a relayed level is not current.
-  return snapshot && { ...snapshot, soundLevel: null };
+  // The firmware prints the quiet-meter level whenever it changes (and "unavailable" or
+  // "off" when it stops), so the last level in live output is current.
+  return parseSerialSession(data.text);
 }
 
 const INFO_KEYS = ['extension', 'error', 'tabs', 'responding', 'receiving', 'source', 'panel', 'running'];
@@ -101,7 +101,7 @@ export function useVelxioRelay({ initiallyOn, dispatch, nextSession, onFirstSnap
         apply(snapshot, true);
       } else if (lastSnapshot.current) {
         // Mira lost the live output: keep the last known booker, but occupancy is unknown.
-        apply({ ...lastSnapshot.current, occupancy: 'unknown' }, false);
+        apply({ ...lastSnapshot.current, occupancy: 'unknown', soundLevel: null }, false);
       }
     };
     window.addEventListener('message', onMessage);
