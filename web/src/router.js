@@ -8,6 +8,7 @@ export const ROUTES = {
   '/lost-found': 'Lost & found',
   '/about': 'About Mira',
   '/login': 'Sign in',
+  '/door': 'Door sign',
 };
 
 function currentPath() {

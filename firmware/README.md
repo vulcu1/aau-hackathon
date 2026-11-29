@@ -44,6 +44,32 @@ The Mira link uses Wi-Fi on `Velxio-GUEST` and the EMQX public test broker. The 
 
 Camera mode is experimental. The board decodes JPEGs at reduced resolution and compares luma to an empty-room reference. Calibration requires the operator to show a known empty room and two fresh frames that agree. After calibration, two fresh, consistent frames are required for an empty or occupied decision. Frames expire after 2.5 seconds. A moved object can look like occupancy, and someone who is small in the frame or blends into the background can be missed. Large or ambiguous changes are treated as unknown. Keep both the camera and lighting fixed. Frames stay in board memory and Mira receives the derived occupancy and input source. [Espressif JPEG decoder](https://components.espressif.com/components/espressif/esp_jpeg)
 
+### Door sign outside O.1.09
+
+The XIAO drives a colour ILI9341 screen (240×320, portrait) as the sign outside the room, using [DoorDisplay.h](AskTheRoom/DoorDisplay.h). The wording and colours come from [DoorSign.h](AskTheRoom/DoorSign.h) and match Mira's door page (`#/door`).
+
+| ILI9341 pin | XIAO ESP32S3 Sense |
+| --- | --- |
+| SCK, MOSI, MISO | D8, D10, D9 (hardware SPI) |
+| CS, D/C, RST | D1, D2, D3 |
+| VCC, LED | 3V3 |
+| GND | GND |
+
+| Board state | Sign |
+| --- | --- |
+| Reserved, room empty | Blue **RESERVED**, "Group 7 / Not here yet" |
+| Grace period | Amber **NO-SHOW?**, "Group 7: check in now" |
+| Released, empty | Green **FREE**, "Claim it in Mira" |
+| Claimed or confirmed, empty | Blue **BOOKED** |
+| Occupied | Mira red **IN USE** (or **OCCUPIED** when nobody holds the booking) |
+| Unknown occupancy | Grey **CHECKING**, "Booking kept for now" |
+
+The header shows the Mira logo (the word with a red dot) and the room number. Drawing runs in its own FreeRTOS task with a one-slot queue, so the booking loop only posts the newest state and never waits for the screen. Serial prints `Door sign: <title> | <detail>` on every change. Building needs `Adafruit ILI9341@1.6.1`, `Adafruit GFX Library@1.11.11` and `Adafruit BusIO@1.16.2`. Define `MIRA_NO_DOOR_DISPLAY` to leave the sign out.
+
+In Velxio, the project from `prepare_wide_replay.py` (`AskTheRoom-velxio.zip`, team copy `Mira-XIAO-HybridReplay.zip`) already wires the screen above the board using [velxio/diagram.json](velxio/diagram.json). Open it with **File → Open project**, then upload the matching `.merged.bin`.
+
+On 29 November 2026 in Velxio, through a separate Edge profile, the hybrid replay drove the screen through RESERVED, NO-SHOW?, BOOKED (Lena), CHECKING and IN USE (Group 7) in the right colours. Mira's door page changed at the same moments. The plain sketch with the sign used 1,144,103 bytes of program storage. The hybrid replay with the sign used 1,653,147 bytes.
+
 ### Try the quiet meter
 
 1. Send `s` to start the XIAO Sense PDM microphone on GPIO42 and GPIO41 at 16 kHz. With Velxio’s Mic toggle off, use the built-in test tone. The host microphone is optional.

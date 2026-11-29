@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-velxio-xiao-esp32s3-sense",
+      "id": "sense",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-ili9341",
+      "id": "door",
+      "top": -420,
+      "left": -40,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [
+      "sense:D8",
+      "door:SCK",
+      "orange",
+      []
+    ],
+    [
+      "sense:D10",
+      "door:MOSI",
+      "orange",
+      []
+    ],
+    [
+      "sense:D9",
+      "door:MISO",
+      "gold",
+      []
+    ],
+    [
+      "sense:D1",
+      "door:CS",
+      "blue",
+      []
+    ],
+    [
+      "sense:D2",
+      "door:D/C",
+      "green",
+      []
+    ],
+    [
+      "sense:D3",
+      "door:RST",
+      "red",
+      []
+    ],
+    [
+      "sense:3V3",
+      "door:VCC",
+      "red",
+      []
+    ],
+    [
+      "sense:3V3",
+      "door:LED",
+      "white",
+      []
+    ],
+    [
+      "sense:GND",
+      "door:GND",
+      "black",
+      []
+    ]
+  ]
+}

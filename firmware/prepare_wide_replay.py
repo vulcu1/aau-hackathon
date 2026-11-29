@@ -5,6 +5,7 @@ import io
 from pathlib import Path
 import shutil
 import subprocess
+import zipfile
 
 from PIL import Image, ImageOps
 
@@ -12,6 +13,8 @@ from prepare_person_model import write_person_model
 
 
 SKETCH = Path(__file__).with_name("AskTheRoom")
+# XIAO ESP32S3 Sense with the ILI9341 door sign wired (see DoorDisplay.h).
+VELXIO_DIAGRAM = Path(__file__).with_name("velxio") / "diagram.json"
 FRAME_SIZE = (320, 240)
 ARRIVAL_START_SECONDS = 3.75
 SAMPLE_INTERVAL_SECONDS = 0.75  # Matches kCameraIntervalMs in AskTheRoom.ino.
@@ -53,7 +56,7 @@ def main():
                      for index, seconds in enumerate(times))
 
     destination.mkdir(parents=True, exist_ok=True)
-    for name in ("RoomLogic.h", "BoardLink.h", "QuietMeter.h", "OccupancyVision.h", "PersonCheck.h"):
+    for name in ("RoomLogic.h", "BoardLink.h", "QuietMeter.h", "OccupancyVision.h", "PersonCheck.h", "DoorSign.h", "DoorDisplay.h"):
         shutil.copyfile(SKETCH / name, destination / name)
     if args.no_person_cnn:
         (destination / "PersonModel.h").unlink(missing_ok=True)
@@ -69,8 +72,16 @@ def main():
             for offset in range(0, len(jpeg), 16):
                 header.write("  " + ", ".join(f"0x{value:02x}" for value in jpeg[offset:offset + 16]) + ",\n")
             header.write("};\n\n")
+    # A Velxio project (File > Open project): the board, the wired door sign and the sources.
+    project = destination.parent / "AskTheRoom-velxio.zip"
+    with zipfile.ZipFile(project, "w", zipfile.ZIP_DEFLATED) as bundle:
+        bundle.write(VELXIO_DIAGRAM, "diagram.json")
+        bundle.write(destination / "AskTheRoom.ino", "sketch.ino")
+        for header in sorted(destination.glob("*.h")):
+            bundle.write(header, header.name)
     detector = "luma-only rule" if args.no_person_cnn else "change detection + person CNN"
     print(f"Generated {destination} ({detector}) with the empty frame and arrival samples at {times} seconds.")
+    print(f"Velxio project with the wired door sign: {project}")
 
 
 if __name__ == "__main__":

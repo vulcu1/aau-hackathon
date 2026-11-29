@@ -22,6 +22,7 @@ Hash routes, so the site stays static (no server rewrites needed):
 - `#/map` **Find a room**: the map dashboard with assistant, room panel and bookings.
 - `#/lost-found` **Lost & found**: search all found items, filter by floor, report an item for any room.
 - `#/login` **Sign in**: pick a demo profile (Lena or Group 7). No passwords; the choice is saved in this browser.
+- `#/door` **Door sign**: a full-screen sign for a screen outside O.1.09, with no navigation. It uses the same states, wording and colours as the XIAO's own door display. It follows the board when Mira follows Velxio (`?serial-relay=1#/door`) and the browser simulation otherwise. Open it from **Door sign** in O.1.09's room panel. A link opened while following Velxio keeps following.
 
 The simulation, clock and XIAO pairing live in `App.jsx`, so they keep running when you switch pages. Demo controls show on the map and lost & found pages.
 

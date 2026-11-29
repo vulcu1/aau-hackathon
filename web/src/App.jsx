@@ -12,6 +12,7 @@ import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
 import LostFound from './pages/LostFound.jsx';
 import About from './pages/About.jsx';
+import DoorSign from './pages/DoorSign.jsx';
 
 const SESSION_KEY = 'mira-session-v1';
 
@@ -143,6 +144,9 @@ export default function App() {
   const me = USERS[state.user];
   const myWarnings = state.bookings.filter((b) => b.by === me.name && b.status === 'warned' && (!state.board || b.roomId !== LIVE_ROOM)).length
     + Number(state.user === 'group7' && state.board?.snapshot?.booking === 'grace') + unreadFoundNotices(state).length;
+
+  // The door sign is a kiosk view: no site navigation or demo controls.
+  if (path === '/door') return <DoorSign state={state} />;
 
   return (
     <div className="app">

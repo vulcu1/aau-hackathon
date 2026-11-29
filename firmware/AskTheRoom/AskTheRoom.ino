@@ -8,6 +8,9 @@
 
 #include "BoardLink.h"
 #include "QuietMeter.h"
+#ifndef MIRA_NO_DOOR_DISPLAY
+#include "DoorDisplay.h"
+#endif
 #include "RoomLogic.h"
 
 #if __has_include("ReplayFrames.h")
@@ -78,6 +81,9 @@ Occupancy serialOccupancy = Occupancy::Empty;
 Occupancy lastReported = Occupancy::Unknown;
 mira::BoardLink boardLink;
 mira::QuietMeter quietMeter;
+#ifndef MIRA_NO_DOOR_DISPLAY
+mira::DoorDisplay doorDisplay;
+#endif
 
 QueueHandle_t cameraSamples = nullptr;
 TaskHandle_t cameraTask = nullptr;
@@ -749,6 +755,9 @@ void setup() {
   Serial.begin(115200);
   printHelp();
   Serial.println("Serial scenario started. O.1.09 is empty and reserved for Group 7. Send r to replay.");
+#ifndef MIRA_NO_DOOR_DISPLAY
+  doorDisplay.begin();
+#endif
 }
 
 void loop() {
@@ -761,5 +770,8 @@ void loop() {
   runAutomaticReplay(reading);
 #endif
   boardLink.poll(booking, reading, inputLabel(roomInput.load()), quietMeter.level());
+#ifndef MIRA_NO_DOOR_DISPLAY
+  doorDisplay.show(booking.state(), reading);
+#endif
   delay(10);
 }

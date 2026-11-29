@@ -10,6 +10,8 @@ Lena needs a study room. O.1.09 is empty, but Group 7 still holds the reservatio
 
 For a hands-off board run, load `Mira-XIAO-AutomaticReplay.merged.bin` and open Velxio Serial before pressing **Run**. The board replays both camera scenarios and attempts each claim automatically. The results appear in Serial. [Automatic camera replay setup](../firmware/README.md#run-the-automatic-camera-replay)
 
+The hybrid image also drives a colour **door sign** on the ILI9341 screen next to the XIAO. Open `Mira-XIAO-HybridReplay.zip` with **File > Open project** first, so the screen comes wired. Point at the sign as it turns from RESERVED (blue) to NO-SHOW? (amber), BOOKED (Lena), and finally IN USE (red) when Group 7 arrives. Mira's matching full-screen sign is at `http://localhost:5173/?serial-relay=1#/door`, or **Door sign** in the O.1.09 room panel.
+
 To mirror the run in Mira live, load the **Mira Velxio Serial Relay** extension (version 2) once. Open Mira with `?serial-relay=1`, or choose **Follow Velxio** in demo controls, then press **Run** in Velxio. Keep Velxio's Serial panel open on the XIAO tab, because the extension reads it. If Mira does not update, demo controls show what is missing. [Local browser relay setup](../web/README.md#mirror-velxio-serial-automatically)
 
 To show the board's status in Mira without pairing, open **Find a room → demo controls → Import board status**. Send `q` in Velxio Serial and paste the line beginning with `Nexus O.1.09`. Choose **Import snapshot**. Send `cq` in Velxio to attempt a claim, then paste the new status line to show the outcome. The map and room panel label these as snapshots. Choose **Use browser simulation** before showing shared quiet study.
