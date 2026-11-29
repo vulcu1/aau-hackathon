@@ -131,7 +131,7 @@ export default function App() {
     if (roomId !== LIVE_ROOM || !state.board) {
       dispatch({ type: 'BOOK', roomId, minutes, chat });
     } else if (state.board.relay) {
-      dispatch({ type: 'CLAIM_FEEDBACK', roomId, chat, text: 'Mira is following Velxio, so the XIAO runs the claim: the automatic replay claims for Lena, or send c in Velxio Serial.' });
+      dispatch({ type: 'CLAIM_FEEDBACK', roomId, chat, text: 'Mira is following Velxio, so the XIAO runs the claim: send c in Velxio Serial (the automatic replay claims for Lena in demo 1).' });
     } else if (state.board.manual) {
       dispatch({ type: 'CLAIM_FEEDBACK', roomId, chat, text: 'Send cq in Velxio Serial to attempt the claim and import the result.' });
     } else if (state.user === 'lena') {

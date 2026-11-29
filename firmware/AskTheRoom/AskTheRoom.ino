@@ -8,6 +8,7 @@
 
 #include "BoardLink.h"
 #include "QuietMeter.h"
+#include "DoorButtons.h"
 #ifndef MIRA_NO_DOOR_DISPLAY
 #include "DoorDisplay.h"
 #endif
@@ -81,9 +82,48 @@ Occupancy serialOccupancy = Occupancy::Empty;
 Occupancy lastReported = Occupancy::Unknown;
 mira::BoardLink boardLink;
 mira::QuietMeter quietMeter;
+mira::DoorButtons doorButtons;
 #ifndef MIRA_NO_DOOR_DISPLAY
 mira::DoorDisplay doorDisplay;
 #endif
+
+void doorNotice(const char* text) {
+#ifndef MIRA_NO_DOOR_DISPLAY
+  doorDisplay.notice(text);
+#else
+  (void)text;
+#endif
+}
+
+// Group 7 checks in (Serial k or the green door button). Same rule either way.
+bool bookerConfirms() {
+  const bool confirmed = booking.confirm();
+  Serial.println(confirmed ? "Group 7 confirmed O.1.09." : "The booking cannot be confirmed in its current state.");
+  return confirmed;
+}
+
+// Group 7 releases the room (Serial x or the red door button).
+bool bookerReleases() {
+  const bool released = booking.releaseByBooker();
+  Serial.println(released ? "Group 7 released O.1.09. A claim still requires an empty room." :
+                            "Group 7 has no active reservation to release.");
+  return released;
+}
+
+void pollDoorButtons() {
+  switch (doorButtons.poll()) {
+    case mira::DoorButton::CheckIn:
+      Serial.println("Door button: Check in");
+      doorNotice(bookerConfirms() ? "Checked in" : "Nothing to check in");
+      break;
+    case mira::DoorButton::Done:
+      Serial.println("Door button: Done");
+      doorNotice(bookerReleases() ? "Room released" : "Nothing to release");
+      break;
+    case mira::DoorButton::None:
+      break;
+  }
+}
 
 QueueHandle_t cameraSamples = nullptr;
 TaskHandle_t cameraTask = nullptr;
@@ -573,6 +613,7 @@ void printHelp() {
   Serial.println("a camera input | b capture an empty-room reference | h help");
   Serial.println("w pair with Mira over Wi-Fi (demo broker)");
   Serial.println("s turn the quiet meter on or off | l show the current sound level");
+  Serial.println("Door buttons: Check in (D0, like k) | Done (D7, like x)");
 #ifdef MIRA_CAMERA_REPLAY
   Serial.println("1 prerecorded empty scene | 2 start prerecorded arrival");
 #endif
@@ -654,12 +695,10 @@ void handleCommand(char command) {
       Serial.println("Calibration requested. Keep the empty room in view.");
       break;
     case 'k':
-      Serial.println(booking.confirm() ? "Group 7 confirmed O.1.09." :
-                                        "The booking cannot be confirmed in its current state.");
+      bookerConfirms();
       break;
     case 'x':
-      Serial.println(booking.releaseByBooker() ? "Group 7 released O.1.09. A claim still requires an empty room." :
-                                                "Group 7 has no active reservation to release.");
+      bookerReleases();
       break;
     case 'c': {
       const Occupancy reading = refreshBooking();
@@ -698,7 +737,7 @@ void handleCommand(char command) {
 #ifdef MIRA_AUTO_REPLAY
 // Run the two presentation scenarios using the same inputs and claim path as Serial.
 void runAutomaticReplay(Occupancy reading) {
-  enum class Stage { Start, NoShow, ShowClaim, ArrivalGrace, Arrival, Done };
+  enum class Stage { Start, NoShow, ShowClaim, ArrivalGrace, Arrival, Buttons, Done };
   static Stage stage = Stage::Start;
   static uint32_t stageAt = millis();
   const uint32_t now = millis();
@@ -741,6 +780,14 @@ void runAutomaticReplay(Occupancy reading) {
       handleCommand('c');
       handleCommand('q');
       Serial.println("Automatic replay complete. Lena claimed the empty room. Group 7 kept the occupied room.");
+      stage = Stage::Buttons;
+      break;
+    case Stage::Buttons:
+      // Leave Group 7's occupied room on screen for a moment, then hand over to the door buttons.
+      if (now - stageAt < 10000) return;
+      Serial.println("Demo 3: Door buttons. Group 7 can press Check in (green) or Done (red).");
+      handleCommand('1');
+      handleCommand('r');
       stage = Stage::Done;
       break;
     case Stage::Done:
@@ -777,6 +824,7 @@ int reportQuietLevel(int level) {
 void setup() {
   Serial.begin(115200);
   printHelp();
+  doorButtons.begin();
   Serial.println("Serial scenario started. O.1.09 is empty and reserved for Group 7. Send r to replay.");
 #ifndef MIRA_NO_DOOR_DISPLAY
   doorDisplay.begin();
@@ -793,6 +841,7 @@ void loop() {
   if (Serial.available() > 0) {
     handleCommand(static_cast<char>(Serial.read()));
   }
+  pollDoorButtons();
   const Occupancy reading = refreshBooking();
 #ifdef MIRA_AUTO_REPLAY
   runAutomaticReplay(reading);

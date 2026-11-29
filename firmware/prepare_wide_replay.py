@@ -56,7 +56,7 @@ def main():
                      for index, seconds in enumerate(times))
 
     destination.mkdir(parents=True, exist_ok=True)
-    for name in ("RoomLogic.h", "BoardLink.h", "QuietMeter.h", "OccupancyVision.h", "PersonCheck.h", "DoorSign.h", "DoorDisplay.h"):
+    for name in ("RoomLogic.h", "BoardLink.h", "QuietMeter.h", "OccupancyVision.h", "PersonCheck.h", "DoorSign.h", "DoorDisplay.h", "DoorButtons.h"):
         shutil.copyfile(SKETCH / name, destination / name)
     if args.no_person_cnn:
         (destination / "PersonModel.h").unlink(missing_ok=True)

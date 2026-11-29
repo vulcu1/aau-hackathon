@@ -47,7 +47,7 @@ export function explainBoardRoom(status) {
     lines.push('The room is empty and reserved for Group 7. The board printed a reminder and started its five-second grace period.');
   } else if (snapshot.booking === 'released') {
     lines.push(status.relay
-      ? 'The room is empty and the reservation was released. The XIAO runs the claim: the automatic replay claims for Lena, or send c in Velxio Serial.'
+      ? 'The room is empty and the reservation was released. Lena can claim it on the XIAO: send c in Velxio Serial.'
       : status.manual
       ? 'The snapshot shows an empty, released room. Send cq in Velxio Serial to attempt a claim and read the result.'
       : 'The room is empty and the reservation was released. Lena can claim it now.');

@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #include <Fonts/FreeSans9pt7b.h>
 #include <Fonts/FreeSansBold12pt7b.h>
+#include <Fonts/FreeSansBold9pt7b.h>
 #include <Fonts/FreeSansBold18pt7b.h>
 #include <Fonts/FreeSansBold24pt7b.h>
 #include <SPI.h>
@@ -40,7 +41,9 @@ class DoorDisplay {
     const bool soundChanged = (sound < 0) != (last_.sound < 0) || abs(sound - last_.sound) >= 3 ||
                               strcmp(nexus::noiseWord(sound), nexus::noiseWord(last_.sound)) != 0;
     if (views_ == nullptr || (!stateChanged && !soundChanged)) return;
-    last_ = {booking, occupancy, sound};
+    last_.booking = booking;
+    last_.occupancy = occupancy;
+    last_.sound = sound;
     shown_ = true;
     xQueueOverwrite(views_, &last_);
     if (!stateChanged) return;
@@ -48,12 +51,24 @@ class DoorDisplay {
     Serial.printf("Door sign: %s | %s\n", sign.title, sign.detail);
   }
 
+  // Briefly shows a banner on the sign, e.g. after a door button press.
+  void notice(const char* text) {
+    if (views_ == nullptr || !shown_) return;
+    strlcpy(last_.notice, text, sizeof(last_.notice));
+    ++last_.noticeSeq;
+    xQueueOverwrite(views_, &last_);
+  }
+
  private:
   struct View {
     nexus::BookingState booking;
     nexus::Occupancy occupancy;
     int sound;
+    char notice[28];
+    uint16_t noticeSeq;
   };
+
+  static constexpr uint32_t kNoticeMs = 2500;
 
   // Portrait, as the screen hangs on the door (and as Velxio shows the ILI9341).
   static constexpr int kWidth = 240;
@@ -162,6 +177,15 @@ class DoorDisplay {
     printCentered(tft, "Nexus, floor 1", kHeight - 6);
   }
 
+  // Paper-coloured banner near the top of the sign, e.g. "Checked in".
+  static void drawNotice(Adafruit_ILI9341& tft, const char* text) {
+    const int top = kBar + 8;
+    tft.fillRoundRect(kMargin, top, kWidth - 2 * kMargin, 30, 8, nexus::kSignPaper);
+    tft.setFont(&FreeSansBold9pt7b);
+    tft.setTextColor(nexus::kSignInk);
+    printCentered(tft, text, top + 21);
+  }
+
   static void run(void* context) {
     auto& display = *static_cast<DoorDisplay*>(context);
     // The Sense's microSD slot shares D8-D10. Hold its chip select (GPIO21, also the
@@ -178,11 +202,33 @@ class DoorDisplay {
     View view{};
     View drawn{};
     bool drewOnce = false;
+    uint16_t noticeSeq = 0;
+    uint32_t noticeUntil = 0;
+    bool noticeShown = false;
     for (;;) {
-      if (xQueueReceive(display.views_, &view, portMAX_DELAY) != pdTRUE) continue;
+      TickType_t wait = portMAX_DELAY;
+      if (noticeShown) {
+        const int32_t left = static_cast<int32_t>(noticeUntil - millis());
+        wait = left > 0 ? pdMS_TO_TICKS(left) : 0;
+      }
+      if (xQueueReceive(display.views_, &view, wait) != pdTRUE) {
+        // The banner has expired: draw the sign without it.
+        if (noticeShown) drawBody(tft, drawn);
+        noticeShown = false;
+        continue;
+      }
       // A noise change only redraws the footer, so the sign does not flash.
-      if (drewOnce && view.booking == drawn.booking && view.occupancy == drawn.occupancy) drawFooter(tft, view);
+      const bool sameState = drewOnce && view.booking == drawn.booking && view.occupancy == drawn.occupancy;
+      if (sameState) drawFooter(tft, view);
       else drawBody(tft, view);
+      if (view.noticeSeq != noticeSeq) {
+        noticeSeq = view.noticeSeq;
+        noticeUntil = millis() + kNoticeMs;
+        noticeShown = true;
+        drawNotice(tft, view.notice);
+      } else if (noticeShown && !sameState) {
+        drawNotice(tft, view.notice);  // A new state covered the banner while it is still due.
+      }
       drawn = view;
       drewOnce = true;
     }

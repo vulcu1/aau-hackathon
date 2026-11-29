@@ -85,6 +85,28 @@ test('a status line overrides the event history and other firmware events are fo
   assert.equal(parseSerialSession('Reset. O.1.09 is reserved for Group 7.\nClaim refused. O.1.09 is RELEASED and occupancy is OCCUPIED.').booking, 'reserved');
 });
 
+test('door button presses on the XIAO reach Mira through the same Serial lines as k and x', () => {
+  const demo3 = [
+    'Automatic replay complete. Lena claimed the empty room. Group 7 kept the occupied room.',
+    'Demo 3: Door buttons. Group 7 can press Check in (green) or Done (red).',
+    'Prerecorded empty scene selected.',
+    'Reset. O.1.09 is reserved for Group 7.',
+    'O.1.09 occupancy=UNKNOWN',
+    'O.1.09 occupancy=EMPTY',
+  ];
+  const base = `${VELXIO_LOG}\n${demo3.join('\n')}`;
+  assert.equal(parseSerialSession(base).booking, 'reserved');
+  const checkedIn = `${base}\nDoor button: Check in\nGroup 7 confirmed O.1.09.\nDoor sign: BOOKED | Group 7 confirmed`;
+  assert.deepEqual([parseSerialSession(checkedIn).booking, parseSerialSession(checkedIn).occupancy], ['confirmed', 'empty']);
+  const done = `${checkedIn}\nDoor button: Done\nGroup 7 released O.1.09. A claim still requires an empty room.\nDoor sign: FREE | Booking released`;
+  assert.equal(parseSerialSession(done).booking, 'released');
+  // A refused press changes nothing.
+  const again = `${done}\nDoor button: Done\nGroup 7 has no active reservation to release.`;
+  assert.equal(parseSerialSession(again).booking, 'released');
+  const firmware = readFileSync(new URL('../../firmware/AskTheRoom/AskTheRoom.ino', import.meta.url), 'utf8');
+  for (const line of ['Door button: Check in', 'Door button: Done', 'Demo 3: Door buttons.']) assert.ok(firmware.includes(line), line);
+});
+
 test('every Serial line Mira follows is still printed by the firmware', () => {
   const firmware = new URL('../../firmware/AskTheRoom/', import.meta.url);
   const source = readdirSync(firmware).filter((name) => /\.(ino|h)$/.test(name) && name !== 'PersonModel.h' && name !== 'ReplayFrames.h')

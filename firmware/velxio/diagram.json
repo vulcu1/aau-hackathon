@@ -15,6 +15,24 @@
       "top": -420,
       "left": -40,
       "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "checkin",
+      "top": 20,
+      "left": 190,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "done",
+      "top": 100,
+      "left": 190,
+      "attrs": {
+        "color": "red"
+      }
     }
   ],
   "connections": [
@@ -69,6 +87,30 @@
     [
       "sense:GND",
       "door:GND",
+      "black",
+      []
+    ],
+    [
+      "sense:D0",
+      "checkin:1.l",
+      "green",
+      []
+    ],
+    [
+      "checkin:2.l",
+      "sense:GND",
+      "black",
+      []
+    ],
+    [
+      "sense:D7",
+      "done:1.l",
+      "red",
+      []
+    ],
+    [
+      "done:2.l",
+      "sense:GND",
       "black",
       []
     ]

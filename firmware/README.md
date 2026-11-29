@@ -21,6 +21,7 @@ The [AskTheRoom Arduino sketch](AskTheRoom/AskTheRoom.ino) runs the O.1.09 booki
 | `a` / `b` | Select live camera input or request a new empty-room reference. |
 | `1` / `2` | Select the prerecorded empty scene or start the arrival in a replay-enabled build. |
 | `w` | Start the optional Mira demo link and print this run’s pairing code. |
+| *Check in* / *Done* buttons | Same as `k` / `x`, from the door. See [Door buttons](#door-buttons). |
 | `s` | Turn the quiet meter on or off. It starts off, except in the automatic replay images. |
 | `l` | Print the current relative sound level or say that it is unavailable. |
 
@@ -69,6 +70,21 @@ The header shows the Mira logo (the word with a red dot) and the room number. Th
 In Velxio, the project from `prepare_wide_replay.py` (`AskTheRoom-velxio.zip`, team copy `Mira-XIAO-HybridReplay.zip`) already wires the screen above the board using [velxio/diagram.json](velxio/diagram.json). Open it with **File → Open project**, then upload the matching `.merged.bin`.
 
 On 29 November 2026 in Velxio, through a separate Edge profile, the hybrid replay drove the screen through RESERVED, NO-SHOW?, BOOKED (Lena), CHECKING and IN USE (Group 7) in the right colours. Mira's door page changed at the same moments. After review fixes and the noise footer, the plain sketch used 1,144,843 bytes and the hybrid replay 1,653,903 bytes. The same day, the rebuilt image's footer, Serial and Mira's room panel and door page all showed `loud 84/100` from Velxio's 440 Hz test tone throughout the replay. The review fixes made the wording true in every state, set the amber to #b45309 for contrast, removed the claim of liveness from the screen, and held the microSD chip select (GPIO21) high on real hardware.
+
+### Door buttons
+
+Two push buttons on the door sign let Group 7 act at the door, using [DoorButtons.h](AskTheRoom/DoorButtons.h). Each button connects its pin to GND, with the internal pull-up and a 30 ms debounce.
+
+| Button | Pin | What it does |
+| --- | --- | --- |
+| **Check in** (green) | D0 | Confirms a reserved booking or one in its grace period, exactly like `k`. The sign turns blue **BOOKED** with a "Checked in" banner. |
+| **Done** (red) | D7 | Releases Group 7's booking, exactly like `x`. The sign turns green **FREE** (or **OCCUPIED** if people are still inside) with a "Room released" banner. A claim still needs an empty room. |
+
+A press that the booking rules refuse shows "Nothing to check in" or "Nothing to release" and changes nothing. Serial prints `Door button: Check in` or `Door button: Done` and then the same lines as `k` and `x`, so Mira follows a press through the relay with no change. The banner clears after 2.5 s. The Velxio project wires both buttons next to the board. If the Serial panel covers the red button, zoom the canvas out.
+
+In the automatic replay, about 10 seconds after "Automatic replay complete", the board prints `Demo 3: Door buttons.` and resets to an empty room reserved for Group 7. Press **Check in** within 10 seconds to stop the no-show warning, then **Done** to free the room. If nobody presses, the no-show cycle runs again.
+
+On 29 November 2026, in Velxio through a separate Edge profile, Demo 3 started 41 s into the run. **Check in** showed BOOKED with the "Checked in" banner on the board, and Mira showed Group 7's confirmed reservation. **Done** showed FREE with "Room released", and Mira showed the room as free. A second **Done** showed "Nothing to release" without changing the booking. Both banners cleared on their own. The plain sketch used 1,147,991 bytes and the hybrid replay 1,657,167 bytes.
 
 ### Try the quiet meter
 
