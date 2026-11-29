@@ -18,7 +18,7 @@ The image runs the automatic replay (Demo 1 no-show, Demo 2 arrival, Demo 3 door
 | Program storage | 1,657,167 bytes, with 140,300 bytes of static RAM |
 | Tested | The same day in hosted Velxio (Edge), together with Mira and the relay extension: all three demos, both buttons, the door sign and the noise level |
 | SHA-256 `.merged.bin` | `1a6cf693ad85fda96a2abee7310b28a6e33ac42a1bcfee5b05a680921017462a` |
-| SHA-256 `.zip` | `fcfe8c265c25b1287632f82fb1f7945e2938ea4ada021d38b7ba689813c47a46` |
+| SHA-256 `.zip` | `2d53bd192b21890137c0b6c423f26a772e58d4139159789ae9e35a4e4109c6e4` |
 
 The zip contains `PersonModel.h`, which embeds the Apache-2.0 TensorFlow Lite Micro person-detection model from Espressif's esp-tflite-micro example (copyright 2019 The TensorFlow Authors).
 

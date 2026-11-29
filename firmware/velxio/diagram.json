@@ -20,7 +20,7 @@
       "type": "wokwi-pushbutton",
       "id": "checkin",
       "top": 20,
-      "left": 190,
+      "left": 330,
       "attrs": {
         "color": "green"
       }
@@ -29,7 +29,7 @@
       "type": "wokwi-pushbutton",
       "id": "done",
       "top": 100,
-      "left": 190,
+      "left": 330,
       "attrs": {
         "color": "red"
       }
