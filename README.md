@@ -2,7 +2,7 @@
 
 **Booked is not the same as used.** Mira is a smart room assistant that finds ghost bookings (rooms reserved but left empty), gives the booker a chance to show up, and frees the room for someone who needs it. It never takes a room from people who are actually there.
 
-Built for **Infineon Challenge 01: Smart Campus Room Assistant** at the AAU AI Hackathon, Universität Klagenfurt, 27–29 November 2026. [Event announcement](https://www.aau.at/en/blog/erster-aau-ki-hackathon-findet-von-27-bis-29-november-an-der-universitaet-klagenfurt-statt/)
+Built for **Infineon Challenge 01: Smart Campus Room Assistant** at the AAU AI Hackathon, Universität Klagenfurt, 27–29 November 2026, where it won **2nd place**. [Event announcement](https://www.aau.at/en/blog/erster-aau-ki-hackathon-findet-von-27-bis-29-november-an-der-universitaet-klagenfurt-statt/)
 
 ## The demo in one minute
 
@@ -183,6 +183,13 @@ Velxio is the simulator approved by the organizers for this project, after the I
 - **Live camera.** Camera occupancy has been verified with prerecorded frames. A live camera has only been tested with an empty room, and a real room needs a safe way to update the empty-room picture as daylight changes.
 - **Simulator networking.** Velxio's simulated Wi-Fi cannot reach the MQTT broker, so the demo uses the browser relay instead of the board's Wi-Fi link.
 - **Next steps:** real campus calendar integration, real reminders to bookers (e-mail or app), people counting, a trained top-down person detector, and microSD logging.
+
+## Team
+
+Built in one weekend by two people:
+
+- **Vulcu Horia-Rares**
+- **Barbascu Gabriel**
 
 ## Credits
 
