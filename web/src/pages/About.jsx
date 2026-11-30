@@ -33,35 +33,7 @@ export default function About() {
         </div>
       </header>
 
-      {/* PHOTOS: the Nexus photos in /public/photos were found via Google and are not licensed to us.
-          Replace them with the team's own photos (or get permission and credit them) before publishing the site. */}
-      <section className="about-place" aria-label="Where Nexus is">
-        <figure className="about-photo">
-          <img
-            src="/photos/nexus-aerial.webp"
-            width="2000"
-            height="1062"
-            alt="Aerial view of the Nexus building, a white three-storey block among trees, with the mountains around Klagenfurt behind it."
-            fetchpriority="high"
-          />
-        </figure>
-        <div className="about-map">
-          <iframe
-            title="Map: Nexus at the University of Klagenfurt"
-            src="https://www.google.com/maps?q=NEXUS+powered+by+K%C3%A4rntner+Sparkasse%2C+Klagenfurt&z=17&output=embed"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            allowFullScreen
-          />
-        </div>
-        <p className="about-place-caption">
-          Nexus, Klagenfurt. Every room in the demo is on its three floors.{' '}
-          <a href="https://www.google.com/maps/search/?api=1&query=NEXUS+powered+by+K%C3%A4rntner+Sparkasse%2C+Klagenfurt" target="_blank" rel="noreferrer">
-            Open in Google Maps
-          </a>
-        </p>
-      </section>
-
+      {/* No third-party photos or map embeds on this page: only add images the team made or has a licence for. */}
       <section className="about-intro">
         <h2 className="section-head">Why Nexus needs it</h2>
         <div className="about-intro-body">
@@ -70,14 +42,6 @@ export default function About() {
             the room is empty. Mira closes that gap: it checks whether anyone is really there, gives the booker a fair chance to answer, and
             only then frees the room for the next student.
           </p>
-          <div className="about-photos">
-            <figure>
-              <img src="/photos/nexus-study-area.webp" width="1200" height="801" loading="lazy" alt="A bright open study area at Nexus with chairs, round tables, sofas and a phone booth." />
-            </figure>
-            <figure>
-              <img src="/photos/nexus-atrium.webp" width="1200" height="801" loading="lazy" alt="The Nexus atrium with wooden benches and tables, a staircase on the left and a café counter on the right." />
-            </figure>
-          </div>
         </div>
       </section>
 

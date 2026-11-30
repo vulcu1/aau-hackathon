@@ -1,10 +1,10 @@
 # Demo camera data
 
-All camera input in the demo is prerecorded. Label it **prerecorded demo camera input** whenever it is shown.
+All camera input in the demo is prerecorded. Label it **prerecorded demo camera input** whenever it is shown, and say that the library clip is AI-generated.
 
 ## Video
 
-- `ppl_coming.mp4` is a fixed wide shot of an empty library room that students walk into. It is the source of the hybrid replay and can play next to Velxio as a visual. [`firmware/prepare_wide_replay.py`](../firmware/prepare_wide_replay.py) rebuilds the replay frames from it.
+- `ppl_coming.mp4` is an AI-generated video (made by the team with Higgsfield) of a fixed wide shot of an empty library room that students walk into. It shows no real people. It is the source of the hybrid replay and can play next to Velxio as a visual. [`firmware/prepare_wide_replay.py`](../firmware/prepare_wide_replay.py) rebuilds the replay frames from it.
 
 ## Frames the firmware uses
 

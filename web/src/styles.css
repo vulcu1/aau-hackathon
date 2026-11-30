@@ -27,8 +27,8 @@
   --focus: #3fa7e6;
 
   /* type */
-  --sans: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans: 'Outfit Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* shape and depth */
   --r-sm: 8px;
@@ -537,19 +537,9 @@ label.field, .found-form label { display: grid; gap: 5px; font-size: 14px; font-
 /* ---------- About Mira ---------- */
 .about { display: flex; flex-direction: column; gap: 88px; }
 .about > .page-head { margin-bottom: -56px; }
-.about-place { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-.about-photo { margin: 0; }
-.about-photo img, .about-map iframe { display: block; width: 100%; height: 100%; min-height: 320px; aspect-ratio: 4 / 3; border-radius: var(--r-lg); background: var(--paper-2); }
-.about-photo img { object-fit: cover; object-position: 50% 45%; }
-.about-map iframe { border: 1px solid var(--line); }
-.about-place-caption { grid-column: 1 / -1; font-size: 14px; color: var(--ink-3); }
-.about-place-caption a { color: var(--ink); font-weight: 500; }
 
 .about-intro { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: 56px; }
 .about-intro-body > p { font-size: 19px; line-height: 1.6; color: var(--ink-2); max-width: 62ch; }
-.about-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 28px; }
-.about-photos figure { margin: 0; }
-.about-photos img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--r-md); background: var(--paper-2); }
 
 .arch .section-head, .onboard .section-head, .trust .section-head { margin-bottom: 24px; }
 .arch-flow { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr) 104px minmax(0, 1fr); align-items: stretch; }
@@ -625,8 +615,6 @@ label.field, .found-form label { display: grid; gap: 5px; font-size: 14px; font-
 @keyframes flow-down { to { background-position: 0 24px; } }
 @media (max-width: 760px) {
   .about { gap: 64px; }
-  .about-place { grid-template-columns: 1fr; }
-  .about-photo img, .about-map iframe { min-height: 0; }
   .about > .page-head { margin-bottom: -40px; }
   .machine-main { grid-template-columns: 1fr; gap: 26px; }
   .state-arrow { right: auto; left: 50%; top: auto; bottom: -24px; transform: translateX(-50%) rotate(90deg); }
@@ -634,7 +622,6 @@ label.field, .found-form label { display: grid; gap: 5px; font-size: 14px; font-
   .onboard-rows article { grid-template-columns: 1fr; gap: 10px; }
   .trust-list, .verified-list { grid-template-columns: 1fr; }
   .verified { padding: 26px; }
-  .about-photos { grid-template-columns: 1fr; }
 }
 
 /* ---------- Page transitions (View Transitions API, where supported) ---------- */

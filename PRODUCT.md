@@ -42,7 +42,7 @@ Low-cost, campus-focused room assistant that explains every decision in plain la
 
 ## Evidence on Hand
 
-- Nexus floor plans and room data: building/floorplans/*.png, building/rooms.json.
+- Nexus room data: building/rooms.json. No third-party photos, maps or floor-plan screenshots are stored or shown; only use images the team made or has a licence for.
 - Research figures with sources: docs/research.md (no-show rates are vendor/industry reports; say "industry reports suggest").
 - Photos and logos: the team will supply separately. Until then, do not invent photos, logos, testimonials, partners or metrics.
 - Demo calendar, people and sample lost items are fictional and must be labeled as such.
