@@ -4,6 +4,8 @@
 
 Built for **Infineon Challenge 01: Smart Campus Room Assistant** at the AAU AI Hackathon, Universität Klagenfurt, 27–29 November 2026, where it won **2nd place**. [Event announcement](https://www.aau.at/en/blog/erster-aau-ki-hackathon-findet-von-27-bis-29-november-an-der-universitaet-klagenfurt-statt/)
 
+**[Pitch slides (PDF)](docs/Mira-pitch.pdf)**
+
 ## The demo in one minute
 
 At **Nexus**, meeting room **O.1.09** is reserved by **Group 7**, but nobody is there. **Lena** needs a place to study.
@@ -176,7 +178,7 @@ Velxio is the simulator approved by the organizers for this project, after the I
 | [`tools/serial-relay/`](tools/serial-relay/) | The Mira Velxio Serial Relay browser extension |
 | [`data/`](data/) | Demo video and the exact frames used by the firmware ([details](data/README.md)) |
 | [`building/`](building/) | Nexus floor plans and room data |
-| [`docs/`](docs/) | [Demo runbook](docs/demo-runbook.md), pitch research, ideas comparison |
+| [`docs/`](docs/) | [Pitch slides](docs/Mira-pitch.pdf), [demo runbook](docs/demo-runbook.md), pitch research, ideas comparison |
 
 ## Limitations and next steps
 
